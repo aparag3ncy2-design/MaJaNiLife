@@ -1080,66 +1080,90 @@
 .stay-page > .guide-head + * {
   margin-top: 0;
 }
-.stay-list {
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 4px 20px #15325809, 0 0 0 1px #1532580a;
+.stay-overview {
+  /* Reserve the same space for icons beside every label in My Stay. */
+  --page-edge: max(var(--side-inset), clamp(22px, 5.5cqw, 56px));
+  --stay-icon: 21px;
+  --stay-gap: 11px;
+  --stay-indent: calc(var(--stay-icon) + var(--stay-gap));
+  text-align: left;
+}
+.stay-overview > :not(.guide-head) {
+  max-width: var(--spread);
+}
+.stay-overview :is(button, a) {
+  text-align: left;
+  justify-content: flex-start;
+}
+.stay-overview > .guide-head {
+  padding-left: calc(var(--page-edge) + var(--stay-indent));
+  justify-content: flex-start;
+}
+.stay-overview .guide-head button {
+  flex: none;
+}
+.stay-overview .guide-head h1 {
+  font-size: clamp(18px, 5.9cqw, 23px);
 }
 .stay-room {
-  padding: clamp(16px, 5cqw, 34px) 6px 0;
+  padding: clamp(18px, 5.5cqw, 36px) 0 0 var(--stay-indent);
   color: var(--navy);
-  text-align: center;
-  overflow-wrap: anywhere;
 }
 .stay-room .stay-welcome {
   display: block;
-  margin: 0 0 23px;
-  font: 500 clamp(30px, 9.4cqw, 53px)/1.1 var(--body);
+  margin: 0 0 6px;
+  font: 500 clamp(14px, 4cqw, 18px)/1.4 var(--body);
   text-transform: none;
-  letter-spacing: -.04em;
-  text-align: center;
-}
-.stay-welcome span {
-  display: block;
-  margin-top: 2px;
+  letter-spacing: -.01em;
   color: #365f91;
 }
 .stay-room .stay-name {
   margin: 0;
-  font: 590 clamp(20px, 5.8cqw, 27px)/1.3 var(--body);
-  letter-spacing: -.025em;
+  font: 620 clamp(30px, 8.7cqw, 46px)/1.2 var(--body);
+  letter-spacing: -.035em;
+  text-wrap: balance;
   color: inherit;
 }
 .stay-assignment, .stay-room .stay-pending, .room-shares h3 {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 7px;
   flex-wrap: wrap;
 }
+.stay-room svg {
+  position: absolute;
+  left: calc(-1 * var(--stay-indent));
+}
 .stay-assignment {
-  margin: 4px auto 0;
-  padding-block: 5px;
+  margin-top: 9px;
   font-size: 15px;
 }
+.stay-assignment span {
+  color: var(--muted);
+}
 .stay-assignment strong {
-  font-size: clamp(16px, 4.6cqw, 21px);
-  font-weight: 530;
+  font-size: clamp(17px, 4.8cqw, 22px);
+  font-weight: 560;
 }
 .stay-pending {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
-  text-wrap: balance;
+}
+.stay-pending span {
+  flex-basis: 100%;
+}
+.stay-pending svg {
+  top: 0;
 }
 .room-shares {
-  margin: 16px auto 0;
-  max-width: 490px;
+  margin-top: var(--space);
   border-top: 1px solid #1532581f;
-  padding-top: 16px;
+  padding-top: 14px;
 }
 .room-shares h3 {
-  font: 520 13px/1.4 var(--body);
+  font: 550 14px/1.4 var(--body);
   text-transform: none;
   letter-spacing: 0;
   color: var(--muted);
@@ -1147,36 +1171,20 @@
 }
 .room-shares ul {
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 16px;
-  font-size: 15px;
+  font-size: clamp(15px, 4cqw, 17px);
   line-height: 1.5;
   padding: 0;
-  margin: 5px 0 0;
+  margin: 7px 0 0;
 }
-.room-shares li + li::before {
-  content: '';
-  display: inline-block;
-  width: 3px;
-  height: 3px;
-  background: currentColor;
-  vertical-align: middle;
-  border-radius: 50%;
-  opacity: .45;
-  margin: 0 9px 2px -9px;
+.room-shares li + li {
+  margin-top: 3px;
 }
 .stay-room dl {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 12px;
-  padding: 16px var(--space);
+  padding: 16px 0 0;
   margin: 0;
   font-size: 14px;
-}
-.stay-room dl div {
-  flex: 1 1 125px;
 }
 .stay-room dd {
   margin: 3px 0 0;
@@ -1188,30 +1196,39 @@
 }
 .stay-shortcuts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: clamp(22px, 6.7cqw, 32px) auto;
-  max-width: 520px;
+  gap: 4px;
+  margin: 20px 0;
 }
-.stay-shortcuts > :is(button, a) {
-  flex-direction: column;
-  gap: 9px;
-  font-size: clamp(12px, 3.45cqw, 14px);
+.stay-shortcuts > :is(button, a),
+.stay-services button,
+.stay-list .stay-contacts a,
+.stay-overview .stay-medical {
+  gap: var(--stay-gap);
+  min-height: 46px;
+  font-size: 15px;
   font-weight: 550;
   line-height: 1.35;
 }
+.stay-overview :is(.stay-shortcuts, .stay-services, .stay-contacts, .stay-medical) svg {
+  width: var(--stay-icon);
+  height: var(--stay-icon);
+}
 .stay-shortcuts svg {
-  box-sizing: content-box;
-  padding: 15px;
   border-radius: 50%;
   background: #e8f0fb;
+  box-shadow: 0 0 0 5px #e8f0fb;
 }
 .stay-menus {
   display: grid;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space);
 }
 .stay-list {
-  padding-inline: var(--space);
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 4px 20px #15325809, 0 0 0 1px #1532580a;
 }
 .stay-list > * + * {
   border-top: 1px solid #15325818;
@@ -1219,10 +1236,9 @@
 .stay-list .stay-row {
   display: flex;
   align-items: center;
-  justify-content: start;
-  gap: 13px;
+  gap: var(--stay-gap);
   width: 100%;
-  min-height: 60px;
+  min-height: 54px;
   padding-block: 10px;
   cursor: pointer;
   touch-action: manipulation;
@@ -1237,7 +1253,8 @@
   flex: none;
 }
 .stay-row svg:last-child {
-  margin-left: auto;
+  width: 15px;
+  height: 15px;
   color: var(--muted);
 }
 summary.stay-row svg:last-child {
@@ -1247,15 +1264,10 @@ details[open] > .stay-row svg:last-child {
   transform: rotate(-90deg);
 }
 .stay-row [role="status"] {
-  margin-left: auto;
+  display: block;
   color: #135d53;
   font-size: 12px;
   font-weight: 600;
-  text-align: right;
-  overflow-wrap: normal;
-}
-.stay-row [role="status"] + svg {
-  margin-left: 0;
 }
 .stay-list details[open] {
   padding-bottom: 14px;
@@ -1266,14 +1278,36 @@ details[open] > .stay-row svg:last-child {
   padding: 0 0 8px;
   box-shadow: none;
 }
-.stay-page .quiet {
+.stay-section > :is(h3, p, .trip, .quiet),
+.stay-section .private-details :is(h2, p),
+.stay-list .empty-stay {
+  margin-left: var(--stay-indent);
+}
+.stay-overview .guest-setup :is(label, .setup-hint) {
+  grid-template-columns: var(--stay-icon) minmax(0, max-content) auto;
+  justify-content: start;
+  gap: var(--stay-gap);
+}
+.stay-overview :is(.setup-actions, .rs-confirm) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.stay-overview .setup-actions button {
+  flex: none;
+}
+.stay-overview .guest-setup .setup-actions button,
+.stay-overview .private-details .guide-action {
+  padding-left: var(--stay-indent);
+}
+.stay-overview .quiet {
   color: var(--royal);
   text-align: left;
   min-height: 44px;
 }
-.stay-page .stay-medical {
+.stay-overview .stay-medical {
   display: flex;
-  margin: 16px auto 0;
+  margin: 16px 0 0;
   color: var(--muted);
 }
 .private-details p {
@@ -1282,21 +1316,11 @@ details[open] > .stay-row svg:last-child {
 .private-details .guide-action {
   margin-top: 16px;
 }
-@container (min-width: 720px) {
-  .stay-menus {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.stay-services,
 .stay-contacts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.stay-list .stay-contacts {
-  margin-top: 10px;
-}
-.stay-services button,
 .stay-contacts a {
   background: var(--pearl);
   border-radius: 14px;
@@ -1305,12 +1329,35 @@ details[open] > .stay-row svg:last-child {
   flex-direction: column;
   gap: 7px;
   font-size: 14px;
-}
-.stay-contacts a {
   text-transform: capitalize;
 }
 .stay-contacts a:only-child {
   grid-column: 1 / -1;
+}
+.stay-services,
+.stay-list .stay-contacts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.stay-services button,
+.stay-list .stay-contacts a {
+  flex-direction: row;
+  background: var(--pearl);
+  gap: var(--stay-gap);
+  border-radius: 12px;
+  margin-inline: -5px;
+  padding: 8px 5px;
+  font-size: 14px;
+}
+.stay-list .trip a svg,
+.stay-list .rs-location svg {
+  margin-left: calc(-1 * var(--stay-indent));
+  width: var(--stay-icon);
+}
+.stay-list .trip a,
+.stay-list .rs-location {
+  gap: var(--stay-gap);
 }
 .trip a {
   color: var(--royal);
@@ -1341,13 +1388,18 @@ details[open] > .stay-row svg:last-child {
   margin-bottom: 0;
 }
 .stay-list .stay-activity article {
-  padding: 14px;
+  padding: 14px 14px 14px var(--stay-indent);
   background: #f4f7fc;
   box-shadow: none;
   border-radius: 16px;
 }
 .stay-page .rs-order {
   color: var(--ink);
+}
+.stay-list .rs-order :is(header, li) {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 .stay-page .empty-stay {
   color: var(--muted);
@@ -1363,6 +1415,10 @@ details[open] > .stay-row svg:last-child {
 }
 .stay-page > .guide-action {
   border: 1px solid #ffffff66;
+}
+.stay-overview + .guest-error {
+  text-align: left;
+  justify-content: flex-start;
 }
 .guest-error {
   position: absolute;

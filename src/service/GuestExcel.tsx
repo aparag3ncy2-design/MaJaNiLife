@@ -5,9 +5,11 @@ import { planGuestImport, planRoomImport, type GuestRow } from './guestImport.mj
 import type { GuestColumns } from './guestWorkbook'
 import { roomLabel, type Guest } from './model'
 import { isRoomNumber, roomKey } from './room.mjs'
+import { RoommateEditor } from './RoommateEditor'
 import './guestExcel.css'
 
 const Sheet = line('M4 3h16v18H4ZM4 9h16M4 15h16M10 9v12')
+const Plus = line('M5 12h14M12 5v14')
 type Uploaded = Awaited<ReturnType<typeof import('./guestWorkbook').readGuestSheet>>
 type Props = DeskProps & { edit?: (guest: Guest) => void }
 const labels = { add: 'New guest', assign: 'Fill blanks', match: 'Unchanged', error: 'Check row' }
@@ -59,6 +61,8 @@ function RoomEditor({ data, busy, send, guest, close }: DeskProps & { guest: Gue
 function RoomAssignments({ data, edit, busy, send }: Props) {
   const [query, setQuery] = useState('')
   const [selected, select] = useState<Guest>()
+  const [addingTo, setAddingTo] = useState('')
+  const [notice, setNotice] = useState('')
   const roomsOnly = data.team === 'eventOwner'
   const groups = useMemo(() => {
     const assigned = new Map<string, Guest[]>()
@@ -79,32 +83,54 @@ function RoomAssignments({ data, edit, busy, send }: Props) {
   return (
     <details className="desk-fold room-assignments">
       <summary><RoomKey size={19} aria-hidden />Room assignments · {groups.filter(([key]) => key).length}</summary>
-      {selected && roomsOnly ? (
-        <RoomEditor data={data} busy={busy} send={send} guest={selected} close={() => select(undefined)} />
-      ) : (
-        <>
-          <p>Guests sharing a room see each other’s names in My Stay. Select a guest to change their room.</p>
-          {groups.length > 0 && (
-            <input type="search" value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Room number or guest name" aria-label="Search room assignments" />
-          )}
-          <div className="room-roster">
-            {visible.map(([key, group]) => (
-              <section key={key}>
-                <h4>{roomLabel(group[0].room)} <small>{group.length} {group.length === 1 ? 'guest' : 'guests'}</small></h4>
-                {group.map(person => (
-                  <button key={person.id} type="button" disabled={busy}
-                    onClick={() => roomsOnly ? select(person) : edit?.(person)}
-                    aria-label={'Edit assignment for ' + person.name + ' · ' + roomLabel(person.room)}>
-                    {person.name}<CaretRight size={15} aria-hidden />
-                  </button>
-                ))}
-              </section>
-            ))}
-          </div>
-          {!visible.length && <small>{search ? 'No rooms found.' : 'Assigned guests will appear here.'}</small>}
-        </>
+      {addingTo && (
+        <RoommateEditor data={data} busy={busy} send={send} room={addingTo}
+          close={name => {
+            setNotice(name ? `${name} added to ${roomLabel(addingTo)}.` : '')
+            setAddingTo('')
+          }} />
       )}
+      {selected && roomsOnly && (
+        <RoomEditor data={data} busy={busy} send={send} guest={selected} close={() => select(undefined)} />
+      )}
+      <div hidden={!!addingTo || !!selected}>
+        <p>Roommates see each other’s names in My Stay. Select a name to change or clear the room.</p>
+        {notice && <p className="desk-request" role="status">{notice}</p>}
+        {groups.length > 0 && (
+          <input type="search" className="room-roster-search" value={query}
+            onChange={e => {
+              setNotice('')
+              setQuery(e.target.value)
+            }}
+            placeholder="Room number or guest name" aria-label="Search room assignments" />
+        )}
+        <div className="room-roster">
+          {visible.map(([key, group]) => (
+            <section key={key}>
+              <h4>{roomLabel(group[0].room)} <small>{group.length} {group.length === 1 ? 'guest' : 'guests'}</small></h4>
+              {group.map(person => (
+                <button key={person.id} type="button" disabled={busy}
+                  onClick={() => {
+                    setNotice('')
+                    if (roomsOnly) select(person)
+                    else edit?.(person)
+                  }}
+                  aria-label={'Edit assignment for ' + person.name + ' · ' + roomLabel(person.room)}>
+                  {person.name}<CaretRight size={15} aria-hidden />
+                </button>
+              ))}
+              {key && (
+                <button type="button" className="room-add" disabled={busy}
+                  aria-label={'Add roommate to ' + roomLabel(group[0].room)}
+                  onClick={() => setAddingTo(group[0].room)}>
+                  <Plus size={17} aria-hidden />Add roommate
+                </button>
+              )}
+            </section>
+          ))}
+        </div>
+        {!visible.length && <small>{search ? 'No rooms found.' : 'Assigned guests will appear here.'}</small>}
+      </div>
     </details>
   )
 }

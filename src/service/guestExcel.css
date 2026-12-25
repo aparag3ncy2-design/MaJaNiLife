@@ -26,7 +26,8 @@
 .guest-excel .excel-person,
 .guest-excel .excel-export,
 .room-assignments h4,
-.room-assignments button {
+.room-roster button,
+.roommate-options button {
   display: flex;
   justify-content: space-between;
   gap: 10px;
@@ -83,7 +84,7 @@
     grid-column: 1 / -1;
   }
 }
-.room-assignments input {
+.room-assignments .room-roster-search {
   margin-block: 12px;
 }
 .room-assignments h4 {
@@ -93,12 +94,80 @@
 .room-assignments h4 small {
   font-weight: 450;
 }
-.room-assignments button {
+.room-roster button {
   width: 100%;
   text-align: left;
   color: var(--blue);
   padding: 4px 0;
 }
-.room-assignments button svg {
+.room-roster button svg {
+  flex: none;
+}
+.room-roster .room-add {
+  justify-content: flex-start;
+  gap: 6px;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+.room-assignments .desk-light {
+  background: white;
+}
+.room-assignments .desk-actions {
+  margin-top: 0;
+}
+.roommate-editor legend {
+  padding: 0 0 4px;
+  font-weight: 650;
+  font-size: 17px;
+}
+.roommate-editor .roommate-current {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.roommate-current svg {
+  flex: none;
+}
+.roommate-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  background: white;
+  border-radius: 14px;
+}
+.roommate-mode button {
+  border-radius: 10px;
+}
+.roommate-mode button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.roommate-options {
+  max-height: min(26dvh, 225px);
+  margin-top: -8px;
+  overflow-y: auto;
+  background: white;
+  border-radius: 12px;
+}
+.roommate-options button {
+  width: 100%;
+  padding: 9px 12px;
+  text-align: left;
+}
+.roommate-options button + button {
+  border-top: 1px solid var(--line);
+}
+.roommate-options button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--blue);
+  background: #e1edff;
+  color: var(--blue);
+}
+.roommate-options button span:last-child {
+  flex: none;
+  font-size: 12px;
+  text-align: right;
+  color: var(--muted);
+}
+.roommate-editor .desk-check input {
   flex: none;
 }

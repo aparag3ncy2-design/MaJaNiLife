@@ -80,11 +80,10 @@ function StaySection({
     }}>
       <summary className="stay-row">
         <Symbol size={21} aria-hidden />
-        {title}
-        {status && <span role="status">{status}</span>}
+        <span>{title}{status && <span role="status">{status}</span>}</span>
         <CaretRight aria-hidden />
       </summary>
-      {children}
+      <div className="stay-section">{children}</div>
     </details>
   )
 }
@@ -328,7 +327,7 @@ export function Stay({
   )
   const wifi = !data.roomOnly && stay.wifi
   return (
-    <div className="guide-page stay-page" ref={page}>
+    <div className={kind || submitted ? 'guide-page stay-page' : 'guide-page stay-page stay-overview'} ref={page}>
       <header className="guide-head">
         <h1>{kind ? (kind === 'special' ? 'Get help' : types[kind]) : 'My stay'}</h1>
         {kind ? (
@@ -371,20 +370,20 @@ export function Stay({
       {/* Keep disclosures open when returning from a request form. */}
       <div hidden={!!kind || submitted}>
         <section className="stay-room" aria-live="polite" aria-atomic="true">
-          <h2 className="stay-welcome">Welcome to the <span>MaJaNi wedding</span></h2>
+          <h2 className="stay-welcome">Welcome to the MaJaNi wedding</h2>
           {guest.name && <p className="stay-name">{guest.name}</p>}
           {guest.room ? (
             <div className="stay-assignment">
-              <RoomKey size={20} aria-hidden />
+              <RoomKey size={21} aria-hidden />
               <strong>{roomLabel(guest.room)}</strong>
               {stay.wing && <span>{stay.wing}</span>}
             </div>
           ) : (
-            <p className="stay-pending"><Clock size={18} aria-hidden /><strong>Room pending</strong><span>Your room will appear here once assigned.</span></p>
+            <p className="stay-pending"><Clock size={21} aria-hidden /><strong>Room pending</strong><span>Your room will appear here once assigned.</span></p>
           )}
           {guest.room && !!data.sharedWith?.length && (
             <div className="room-shares">
-              <h3 id="roommates"><UsersThree size={18} aria-hidden />Shared with</h3>
+              <h3 id="roommates"><UsersThree size={21} aria-hidden />Shared with</h3>
               <ul aria-labelledby="roommates">
                 {data.sharedWith.map((name, index) => <li key={index}>{name}</li>)}
               </ul>

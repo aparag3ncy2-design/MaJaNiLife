@@ -1059,7 +1059,8 @@ function GuestForm({
         <fieldset disabled={busy || !!confirm || !!pending}>
           <label>
             Guest name
-            <input required value={name} onChange={(e) => setName(e.target.value)} maxLength={70} />
+            <input required value={name} onChange={(e) => setName(e.target.value)} maxLength={70}
+              autoComplete="off" placeholder="First name and surname" />
           </label>
           <label>
             Room or suite
