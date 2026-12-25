@@ -1,0 +1,11 @@
+.terrain .pin-label {
+  font-family: var(--title);
+  text-transform: uppercase;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: normal;
+  width: max-content;
+  gap: 5px;
+  padding-inline: 8px;
+  border-radius: 10px;
+}

@@ -1,0 +1,197 @@
+{
+  "sample": false,
+  "events": [
+    {
+      "id": "haldi",
+      "date": "2027-02-15",
+      "kind": "event",
+      "title": "Fiesta de Haldi",
+      "description": "Hola! Haldi Mexicana",
+      "timeLabel": "10:30 AM onwards",
+      "dressCode": "Bold Tropical Prints · Colourful Mexican-inspired Western wear.",
+      "venue": "Santorini Gardens",
+      "placeId": "garden"
+    },
+    {
+      "id": "mexican-lunch",
+      "date": "2027-02-15",
+      "kind": "meal",
+      "title": "Mexican Lunch",
+      "description": "",
+      "timeLabel": "During Haldi",
+      "venue": "Santorini Gardens",
+      "placeId": "garden"
+    },
+    {
+      "id": "getting-ready",
+      "date": "2027-02-15",
+      "kind": "event",
+      "title": "Leisure & Getting Ready",
+      "description": "",
+      "timeLabel": "Afternoon",
+      "venue": "Respective Rooms",
+      "placeId": ""
+    },
+    {
+      "id": "sangeet",
+      "date": "2027-02-15",
+      "kind": "event",
+      "title": "Aaina-e-Ishq",
+      "description": "The Sangeet Soirée",
+      "timeLabel": "7:00 PM onwards",
+      "dressCode": "Super-Glam Mirrors · Shimmering Indo-Western wear with mirror work.",
+      "venue": "Aravali Lawns",
+      "placeId": "lawn"
+    },
+    {
+      "id": "dinner",
+      "date": "2027-02-15",
+      "kind": "meal",
+      "title": "Dinner",
+      "description": "",
+      "timeLabel": "Following Sangeet",
+      "venue": "Aravali Lawns",
+      "placeId": "lawn"
+    },
+    {
+      "id": "retire",
+      "date": "2027-02-15",
+      "kind": "event",
+      "title": "Retire for the Night",
+      "description": "",
+      "timeLabel": "Post Dinner",
+      "venue": "Respective Rooms",
+      "placeId": ""
+    },
+    {
+      "id": "breakfast",
+      "date": "2027-02-16",
+      "kind": "meal",
+      "title": "Breakfast",
+      "description": "",
+      "timeLabel": "Early Morning",
+      "venue": "Amritam Restaurant, First Floor",
+      "placeId": "amritam"
+    },
+    {
+      "id": "mahima-baraat",
+      "date": "2027-02-16",
+      "kind": "event",
+      "title": "Mahima Ki Baraat",
+      "description": "Plot Twist – Mahi Character Energy",
+      "timeLabel": "9:00 AM onwards",
+      "dressCode": "Traditional Indian Wear · Bring out your vibrant ethnic ensembles.",
+      "venue": "Poolside — Starting Point",
+      "placeId": "pool"
+    },
+    {
+      "id": "jay-baraat",
+      "date": "2027-02-16",
+      "kind": "event",
+      "title": "Jay Ki Baraat",
+      "description": "The Jaywalkers",
+      "timeLabel": "2:30 PM onwards",
+      "dressCode": "Traditional Indian Wear · Statement sherwanis, elegant sarees and lehengas.",
+      "venue": "Upper Amangiri Garden — Starting Point",
+      "placeId": "amangiri"
+    },
+    {
+      "id": "lunch",
+      "date": "2027-02-16",
+      "kind": "meal",
+      "title": "Lunch",
+      "description": "",
+      "timeLabel": "Afternoon",
+      "venue": "Imperial Hall / Grand Ballroom / Banquet — To be confirmed",
+      "placeId": ""
+    },
+    {
+      "id": "welcome",
+      "date": "2027-02-16",
+      "kind": "event",
+      "title": "Wedding Procession & Welcome",
+      "description": "",
+      "timeLabel": "To be confirmed",
+      "venue": "Aravali Lawns Entrance",
+      "placeId": "lawn"
+    },
+    {
+      "id": "varmala",
+      "date": "2027-02-16",
+      "kind": "event",
+      "title": "Varmala Ceremony",
+      "description": "",
+      "timeLabel": "To be confirmed",
+      "venue": "Aravali Lawns",
+      "placeId": "lawn"
+    },
+    {
+      "id": "pheras",
+      "date": "2027-02-16",
+      "kind": "event",
+      "title": "The Ever After",
+      "description": "The Wedding Ceremony & Pheras",
+      "timeLabel": "3:30 PM onwards",
+      "dressCode": "Traditional Indian Couture · Pastel or colourful sherwanis, elegant lehengas and sarees. Avoid plain, white or ivory outfits.",
+      "venue": "Aravali Lawns",
+      "placeId": "lawn"
+    },
+    {
+      "id": "wedding-dinner",
+      "date": "2027-02-16",
+      "kind": "meal",
+      "title": "Wedding Dinner",
+      "description": "",
+      "timeLabel": "Evening",
+      "venue": "Aravali Lawns",
+      "placeId": "lawn"
+    },
+    {
+      "id": "after-party",
+      "date": "2027-02-16",
+      "kind": "event",
+      "title": "Denim After Dark",
+      "description": "Here Comes the After-Party!",
+      "timeLabel": "11:30 PM onwards",
+      "dressCode": "White Denim & Bling · Pair white and denim with sparkling accents and metallic details.",
+      "venue": "Aradda Club",
+      "placeId": "radda"
+    },
+    {
+      "id": "after-after-party",
+      "date": "2027-02-16",
+      "kind": "event",
+      "title": "Bas Ab So Jao",
+      "description": "After the After-Party.",
+      "timeLabel": "Post After-Party",
+      "dressCode": "Nightwear & Pyjamas · Do Not Disturb Couture.",
+      "venue": "Respective Rooms",
+      "placeId": ""
+    },
+    {
+      "id": "farewell-breakfast",
+      "date": "2027-02-17",
+      "kind": "meal",
+      "title": "Farewell Breakfast",
+      "description": "",
+      "timeLabel": "Morning",
+      "venue": "Amritam Restaurant, First Floor",
+      "placeId": "amritam"
+    },
+    {
+      "id": "checkout",
+      "date": "2027-02-17",
+      "kind": "event",
+      "title": "Checkout & Departures",
+      "description": "",
+      "timeLabel": "To be confirmed",
+      "venue": "Hotel Reception",
+      "placeId": "reception"
+    }
+  ],
+  "pending": [
+    "Lunch time and venue on 16 February.",
+    "Start times for the wedding welcome and Varmala.",
+    "Checkout time."
+  ]
+}

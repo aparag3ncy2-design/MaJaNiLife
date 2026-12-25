@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#4877ab"/>
+      <stop offset=".68" stop-color="#a1c8e5"/>
+    </linearGradient>
+    <linearGradient id="dome">
+      <stop stop-color="#78abd2"/>
+      <stop offset=".45" stop-color="#3778b8"/>
+      <stop offset="1" stop-color="#194573"/>
+    </linearGradient>
+    <pattern id="rooms" width="18" height="19" patternUnits="userSpaceOnUse">
+      <path fill="#c8daea" d="M0 0h18v19H0z"/>
+      <path fill="#6a91b7" d="M1 0h16v15H1z"/>
+      <path fill="#335883" d="M4 2h10v12H4z"/>
+      <path stroke="#abcae1" d="M9 2v12M2 10v5m3-5v5m8-5v5m3-5v5"/>
+      <path stroke="#ebf4ff" d="M0 9h18M0 15h18"/>
+    </pattern>
+    <g id="tower">
+      <path fill="url(#dome)" d="M-15 0a15 15 0 1 1 30 0z"/>
+      <path fill="#dcebf6" d="M-14 0h28v81h-28z"/>
+      <path fill="#f4f8fa" d="M-17 0h34v3h-34z"/>
+      <path fill="#325a84" d="M-8 81V46a8 8 0 0 1 16 0v35zm0-51V10h4v20zm6 0V10h4v20zm6 0V10h4v20z"/>
+      <path stroke="#c8e0f2" d="M0 38v40M-8 47H8M-8 58H8M-6 41l6 6 6-6"/>
+    </g>
+    <g id="palm" fill="#123358">
+      <path d="M-3 60Q3 26 0 0Q6 18 2 60zM0 2Q-15-8-24 8Q-16 4-12 4l2-2v2Q-4 0 0 2M1 1Q-9-15-22-7Q-14-7-11-3l2-1v2zM0 2Q-16 3-13 20Q-10 14-7 12v-2l2 1zM0 1Q9-13 20-6L10-2l-2-1v2zM1 1Q17-5 22 12L12 6V4l-2 1zM0 1Q13 4 11 17L4 9V7l-1 1zM0 0Q-6-11 2-18L3-10 1-8h2z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h260v180H0z"/>
+  <circle cx="169" cy="59" r="22" fill="#fff1cb"/>
+  <path stroke="#244e7d" stroke-linecap="round" stroke-width="1.4" d="M120 49q5-1 8 3 1-5 6-6m3-8q3-1 5 2 1-3 4-4"/>
+  <path fill="#6997c1" d="M0 98q35-36 67-14t64 3q25-24 57 0t72-14v107H0z"/>
+  <path fill="#396995" d="M0 106q41-33 101-8t105-4q30-21 54-22v108H0z"/>
+  <path fill="url(#rooms)" d="M80 110h180v70H80z"/>
+  <path fill="#e2eff8" d="M80 106h180v7H80z"/>
+  <path fill="#194573" d="M80 103h180v3H80z"/>
+  <use href="#tower" transform="translate(108 102) scale(.72 1)"/>
+  <use href="#tower" transform="translate(202 91)"/>
+  <use href="#palm" transform="translate(240 107) scale(1.32)"/>
+  <use href="#palm" transform="translate(144 139) scale(.78)"/>
+  <path fill="#123358" d="M0 141q73 2 104 18t70 10q32-8 46-3t40-9v23H0z"/>
+</svg>

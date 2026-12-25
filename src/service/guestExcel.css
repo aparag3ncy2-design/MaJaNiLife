@@ -1,0 +1,104 @@
+.guest-excel .excel-body,
+.guest-excel .excel-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.guest-excel .desk-actions {
+  margin-top: 0;
+  gap: 6px;
+}
+.guest-excel .desk-light {
+  background: white;
+}
+.guest-excel .excel-rows,
+.room-assignments .room-roster {
+  padding: 0 12px;
+  margin: 0;
+  max-height: min(44dvh, 370px);
+  overflow-y: auto;
+  background: white;
+  border-radius: 13px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+.guest-excel .excel-person,
+.guest-excel .excel-export,
+.room-assignments h4,
+.room-assignments button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.guest-excel .excel-person .desk-light {
+  flex: none;
+  background: var(--soft);
+}
+.guest-excel .excel-rows li {
+  padding-block: 9px;
+}
+.guest-excel .excel-rows li + li,
+.guest-excel .excel-export,
+.room-roster section + section {
+  border-top: 1px solid var(--line);
+}
+.guest-excel small:not(.desk-error),
+.room-assignments small {
+  color: var(--muted);
+}
+.guest-excel .excel-export {
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+.guest-excel .excel-export small {
+  flex: 1 1 210px;
+}
+.desk .guest-excel fieldset {
+  gap: 9px;
+}
+.guest-excel legend {
+  padding: 0 0 6px;
+  font-weight: 650;
+}
+.guest-excel .excel-layout,
+.guest-excel .excel-additional {
+  grid-column: 1 / -1;
+}
+.guest-excel .excel-additional {
+  display: grid;
+  align-items: end;
+  gap: 9px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+@container (min-width: 620px) {
+  .guest-excel .excel-columns,
+  .guest-excel .excel-additional,
+  .guest-excel .excel-draft {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .guest-excel .excel-draft .desk-actions {
+    grid-column: 1 / -1;
+  }
+}
+.room-assignments input {
+  margin-block: 12px;
+}
+.room-assignments h4 {
+  margin: 0;
+  padding-block: 10px 2px;
+}
+.room-assignments h4 small {
+  font-weight: 450;
+}
+.room-assignments button {
+  width: 100%;
+  text-align: left;
+  color: var(--blue);
+  padding: 4px 0;
+}
+.room-assignments button svg {
+  flex: none;
+}

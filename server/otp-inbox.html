@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{channel}} inbox · MaJaNiLife preview</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:0; color:#112e52; background:linear-gradient(165deg,#0a203d,#22446c 40%,#132e50);min-height:100dvh; font:16px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+  main {max-width:480px; margin:auto; padding:clamp(30px,10vh,100px) 20px; color:white}
+  h1 {margin:6px 0; letter-spacing:-.04em; font-weight:600}
+  small {letter-spacing:.16em; font-size:11px; text-transform:uppercase; font-weight:650}
+  p {margin:0 0 24px; color:#d7e3f3; font-size:15px}
+  article {padding:24px; border-radius:24px; background:linear-gradient(125deg,white,#edf3fb); color:#112e52; margin:16px 0; text-align:center}
+  strong {display:block; font-size:clamp(32px,10vw,42px); font-variant-numeric:tabular-nums; letter-spacing:.15em; margin:10px auto 16px}
+  button {border:none; font-family:inherit; font-size:15px; font-weight:600; background:#15365b; color:white; border-radius:30px; min-height:46px; padding:10px 24px;cursor:pointer}
+  footer {font-size:14px; color:#d7e3f3}
+  .wallet {padding:16px 20px; border-radius:19px; border:1px solid #fff3; background:#fff1; margin-bottom:22px}
+  .wallet b {display:block; margin:3px 0 4px; font-size:24px; font-weight:550; font-variant-numeric:tabular-nums}
+  .wallet span {font-size:14px; color:#d7e3f3}
+  article p {margin:12px 0 0; color:inherit}
+  @media(max-height:700px) {main {padding-top:24px}}
+</style>
+<main>
+  <small>MaJaNiLife · Local preview</small>
+  <h1>{{channel}} inbox</h1>
+  <p>Simulation only. No messages leave this computer.</p>
+  <div class="wallet" hidden>
+    <small>Simulated balance</small>
+    <b></b>
+    <span></span>
+  </div>
+  <section aria-live="polite"></section>
+  <footer>Return to your original sign-in tab to enter the code. Each code expires after five minutes.</footer>
+</main>
+<script>
+  const list = document.querySelector('section')
+  let last
+  async function update() {
+    if (document.hidden) return
+    try {
+      const response = await fetch('/__otp/messages', {headers:{'X-MJ-Preview':'inbox'}, cache:'no-store'})
+      if (!response.ok) throw new Error()
+      const { messages, wallet } = await response.json()
+      const current = JSON.stringify({ messages, wallet })
+      if (last === current) return
+      last = current
+      list.replaceChildren()
+      if (wallet) {
+        const box = document.querySelector('.wallet')
+        box.hidden = false
+        box.querySelector('b').textContent = '₹' + (wallet.balancePaise / 100).toFixed(2)
+        box.querySelector('span').textContent = wallet.remaining + ' codes left at ₹' + (wallet.messagePaise / 100).toFixed(2) + ' each'
+      }
+      if (!messages.length) {
+        const empty = document.createElement('article')
+        empty.textContent = 'Waiting for a verification code…'
+        list.append(empty)
+      }
+      for (const { ending, code } of messages) {
+        const card = document.createElement('article')
+        const number = document.createElement('small')
+        number.textContent = 'Mobile ending in ' + ending
+        const otp = document.createElement('strong')
+        otp.textContent = code
+        const copy = document.createElement('button')
+        copy.textContent = 'Copy code'
+        copy.onclick = async () => {
+          try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied' }
+          catch { copy.textContent = 'Select the code to copy it' }
+        }
+        card.append(number)
+        if (wallet) {
+          const body = document.createElement('p')
+          body.textContent = 'Your MaJaNiLife verification code'
+          card.append(body)
+        }
+        card.append(otp, copy)
+        list.append(card)
+      }
+    } catch {
+      last = undefined
+      list.textContent = 'Reconnecting to the local inbox…'
+    }
+  }
+  document.addEventListener('visibilitychange', update)
+  setInterval(update, 1500)
+  update()
+</script>
+</html>

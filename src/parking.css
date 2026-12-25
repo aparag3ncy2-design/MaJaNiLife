@@ -1,0 +1,56 @@
+/* The compact sign leaves room for the reception label on phones. */
+@media (max-width: 620px) {
+  .terrain .pin .parking-label {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 6px;
+  }
+}
+.terrain .pin:not(.focus-pin) .vehicle-label {
+  font-size: 0;
+  gap: 0;
+}
+.parking-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.parking-options button,
+.parking-back {
+  min-height: 44px;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 14px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.parking-options button {
+  background: var(--pearl);
+}
+.parking-options button:is(:focus-visible, :hover) {
+  color: white;
+  background: var(--action-gradient);
+}
+.parking-back {
+  margin: -6px 0 7px -6px;
+}
+.parking-back svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 374px) {
+  .terrain .pin:not(.focus-pin) .arrival-label svg {
+    display: none;
+  }
+  .parking-options button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 660px) {
+  .detail:has(.parking-options) p {
+    display: none;
+  }
+}

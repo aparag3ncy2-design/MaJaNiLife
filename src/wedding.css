@@ -1,0 +1,193 @@
+:root {
+  --navy: #153258;
+  --royal: var(--navy);
+  --ink: var(--navy);
+  /* Reuse the same sweep of light on large surfaces and compact controls. */
+  --action-gradient:
+    radial-gradient(ellipse 60% 160% at 22% -38%, #ffffff35, transparent 76%),
+    linear-gradient(116deg, #102846, #294e79 40%, var(--navy) 72%, #0d2443);
+  --glass-navy: linear-gradient(116deg, #274971ee, #102c51df 64%, #19395ee8);
+  --glass-light: linear-gradient(117deg, #ffffff30, #ffffff0c 65%, #ffffff1c);
+  --pearl: linear-gradient(125deg, #f5f8fe, #e4ebf5 65%, #edf2f8);
+  --porcelain: linear-gradient(125deg, #fff 32%, #f5f8fd);
+  --page-wash:
+    radial-gradient(ellipse 90% 50% at 110% 2%, #ccdbee, transparent 90%),
+    linear-gradient(152deg, #f4f7fc, white 46%, #e5edf7);
+  --night-wash:
+    radial-gradient(ellipse 95% 45% at 105% 93%, #284b7385, transparent 86%),
+    linear-gradient(158deg, var(--navy), #09192f 68%);
+}
+.scene {
+  background: var(--page-wash);
+}
+.app {
+  --text: var(--ink);
+  --paper: #fff;
+  --pane: var(--navy);
+  --accent: var(--royal);
+  --muted: #52657c;
+  --line: #15325824;
+  --soft: #1532580e;
+  --seam: #15325820;
+  --dock: 72px;
+  --dock-edge: max(env(safe-area-inset-bottom), 12px);
+  --dock-height: calc(var(--dock) + var(--dock-edge));
+  --search-edge: calc(var(--dock-height) + 9px);
+  color: var(--ink);
+}
+/* Keep labels above the search bar and wedding navigation. */
+.app:not(.selected) .terrain {
+  padding-bottom: calc(var(--search-edge) - 9px);
+}
+.app .north {
+  color: white;
+  border-color: #ffffff8c;
+}
+.glass,
+.pin-label,
+.toast {
+  color: white;
+  background: var(--glass-navy);
+}
+.pin-label {
+  border-color: #ffffff4a;
+}
+.pin:active .pin-label,
+.focus-pin .pin-label {
+  color: var(--navy);
+  background: var(--porcelain);
+  border-color: #fff;
+}
+.pin:active .pin-label svg,
+.focus-pin .pin-label svg {
+  color: var(--royal);
+}
+.controls {
+  bottom: var(--search-edge);
+  z-index: 2;
+}
+.searchbar {
+  color: var(--ink);
+  background: var(--porcelain);
+  border: 1px solid #fff;
+  box-shadow: 0 2px 9px #00152f23;
+}
+.searchbar .search {
+  font-weight: 480;
+}
+.searchbar .tour-button::before {
+  background: var(--ink);
+  opacity: 0.21;
+}
+.locate.round {
+  color: white;
+  border: 1px solid #ffffff80;
+  background: var(--action-gradient);
+}
+.locate.tracking {
+  background: white;
+  box-shadow: 0 2px 8px #08142521;
+  border-color: white;
+}
+.accuracy,
+.app:not(.selected) > .toast,
+.map-loading {
+  bottom: calc(var(--search-edge) + 66px);
+}
+@media (max-height: 735px) {
+  .app {
+    --dock: 64px;
+    --dock-edge: max(env(safe-area-inset-bottom), 9px);
+    --search-edge: calc(var(--dock-height) + 9px);
+  }
+  .searchbar,
+  .app .locate {
+    height: 49px;
+  }
+  .app .locate {
+    width: 49px;
+  }
+  .accuracy,
+  .map-loading {
+    bottom: calc(var(--search-edge) + 54px);
+  }
+}
+@media (max-height: 610px) {
+  .app {
+    --dock: 58px;
+  }
+  .app:not(.selected) .terrain {
+    padding-bottom: calc(var(--search-edge) - 16px);
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .app {
+    --dock: 54px;
+  }
+}
+
+/* Map details and utility sheets share a light reading surface. */
+.detail {
+  bottom: var(--search-edge);
+  max-height: calc((100% - var(--dock-height)) * 0.6);
+}
+.sheet,
+.detail {
+  background: var(--porcelain);
+  /* These surfaces are opaque. Avoid re-blurring the 3D view as lists move. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--ink);
+  border-color: #fff;
+  box-shadow: 0 6px 24px #00142829;
+}
+.sheet header {
+  padding: 19px 20px 12px;
+  flex: none;
+}
+.sheet header::before {
+  top: 8px;
+}
+.panel-heading h2:focus {
+  outline: none;
+}
+.soft,
+.sheet header .round {
+  color: var(--navy);
+  background: var(--pearl);
+  border: 0;
+}
+.detail h2 {
+  font-size: clamp(16px, 4.8cqw, 21px);
+}
+.detail .eyebrow {
+  letter-spacing: 0.16em;
+}
+@container (max-width: 375px) {
+  .detail .row button {
+    padding-inline: 8px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+.venue-note strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.soft,
+.detail .like,
+.field {
+  color: var(--ink);
+}
+.primary,
+.sheet .toast {
+  background: var(--action-gradient);
+  color: white;
+}
+.like[aria-pressed='true'] {
+  color: var(--royal);
+  background: #112f570c;
+  border-radius: 50%;
+}

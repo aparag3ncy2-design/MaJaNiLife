@@ -1,0 +1,435 @@
+/* Keep both the printed header and the dress code clear of the controls. */
+dialog.lookbook {
+  inset: 0;
+  margin: auto;
+  height: 100dvh;
+  width: 100%;
+  max-width: none;
+  color: var(--navy);
+  overflow: hidden;
+  background: var(--page-wash);
+  animation: rise 0.31s var(--spring);
+}
+.lookbook::backdrop {
+  background: #06172cd9;
+  backdrop-filter: none;
+}
+.look-layout {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(7px, env(safe-area-inset-top)) max(8px, var(--side-inset)) var(--safe-b);
+  gap: clamp(6px, 1.2dvh, 13px);
+}
+.look-top {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  text-align: center;
+}
+.look-top h2 {
+  outline: none;
+  font-size: clamp(14px, 4.8vw, 18px);
+}
+.look-top .round {
+  color: var(--navy);
+  width: 44px;
+  height: 44px;
+  background: white;
+  box-shadow: var(--card-shadow);
+}
+.look-top button:first-child svg {
+  transform: rotate(180deg);
+}
+.lookbook button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: -2px;
+}
+.look-modes {
+  justify-self: center;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 30px;
+  background: white;
+  box-shadow: var(--card-shadow);
+}
+.look-modes button {
+  min-height: 44px;
+  padding-inline: clamp(10px, 3vw, 16px);
+  border-radius: 24px;
+  font-size: clamp(12px, 3.5vw, 14px);
+  font-weight: 560;
+  white-space: nowrap;
+}
+.look-modes [aria-pressed='true'] {
+  background: var(--action-gradient);
+  color: white;
+}
+.look-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.look-stage {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-y pinch-zoom;
+}
+.look-stage::-webkit-scrollbar,
+.look-tabs::-webkit-scrollbar {
+  display: none;
+}
+.look-page {
+  display: block;
+  margin: auto;
+  flex: none;
+  width: min(100cqw, 56.25cqh);
+  aspect-ratio: 9 / 16;
+  border-radius: 14px;
+  overflow: hidden;
+  background: white center / cover;
+  cursor: zoom-in;
+}
+@keyframes turn-page {
+  from {
+    opacity: 0.6;
+  }
+}
+.look-page img {
+  width: 100%;
+  height: auto;
+  animation: turn-page 0.22s ease-out;
+}
+.look-page:active {
+  transform: none;
+}
+.look-stage:has(.look-page[aria-pressed='true']) {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.look-page[aria-pressed='true'] {
+  width: max(100cqw, min(825px, 180cqw));
+  cursor: zoom-out;
+}
+.look-note {
+  width: min(100%, 390px);
+  margin: auto;
+  padding: 18px;
+  color: var(--ink);
+  text-align: center;
+  border-radius: 18px;
+  background: var(--porcelain);
+}
+.look-note img {
+  width: min(100%, 42cqh);
+  margin: 0 auto 18px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.look-note h3 {
+  font-size: 17px;
+  margin-block: 10px;
+}
+.look-note p,
+.look-view > .look-update {
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.look-note button {
+  background: var(--navy);
+  padding: 12px 20px;
+  border-radius: 24px;
+  color: white;
+  margin-top: 15px;
+}
+.look-view > .look-update {
+  margin-top: 8px;
+  text-align: center;
+  max-height: 20dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.look-tabs {
+  display: flex;
+  gap: clamp(2px, 1.4vw, 7px);
+  margin-inline: auto;
+  max-width: 100%;
+  padding-block: 2px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.look-tab {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 3px;
+}
+.look-tab[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--navy);
+  background: white;
+}
+.look-tab img {
+  width: clamp(38px, 10.9vw, 52px);
+  height: clamp(38px, 10.9vw, 52px);
+  border-radius: 9px;
+  object-fit: cover;
+}
+.look-tab span {
+  display: none;
+}
+/* The same three fabric samples link a schedule entry with its style guide. */
+.fabric {
+  display: block;
+  border: 1px solid #1532581c;
+  border-radius: 4px;
+  box-shadow: 0 2px 5px #1532581b;
+  background-image:
+    repeating-linear-gradient(112deg, #ffffff35 0 1px, transparent 1px 3px),
+    linear-gradient(100deg, #0001, transparent 60%, #fff3);
+}
+.fabric::before {
+  content: '';
+  display: block;
+  height: calc(100% - 6px);
+  margin: 2px;
+  border: 1px dashed #ffffffac;
+  border-radius: 2px;
+}
+.event-swatches {
+  display: block;
+  flex: none;
+  width: 58px;
+  height: 46px;
+  position: relative;
+}
+.event-swatches i {
+  position: absolute;
+  height: 35px;
+  width: 22px;
+  left: 18px;
+  top: 5px;
+  transform-origin: 50% 86%;
+}
+.event-swatches i:first-child {
+  transform: rotate(-30deg);
+}
+.event-swatches i:last-child {
+  transform: rotate(30deg);
+}
+.event-swatches::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #edce91;
+  box-shadow: inset 0 0 0 1px #fff8dd, 0 1px 2px #30221977;
+  position: absolute;
+  left: 26px;
+  bottom: 8px;
+}
+.look-board {
+  --space: clamp(12px, 3.7cqh, 25px);
+  margin: auto;
+  flex: none;
+  width: min(100%, 456px);
+  padding: var(--space) clamp(14px, 5cqw, 26px);
+  border-radius: 24px;
+  background: #fff;
+  background: linear-gradient(color-mix(in srgb, var(--look-tone) 9%, white), white 66%);
+  text-align: center;
+  box-shadow: inset 0 0 0 1px #15325810;
+  overflow-wrap: anywhere;
+  animation: turn-page .28s ease-out;
+}
+.look-board h3 {
+  margin: 0;
+  font-size: clamp(14px, 4.5cqw, 20px);
+  letter-spacing: .025em;
+}
+.look-when,
+.look-board .look-update {
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.look-illustration {
+  display: flex;
+  width: min(100%, max(152px, min(58cqh, 100cqh - 206px)));
+  aspect-ratio: 1.1;
+  margin: var(--space) auto;
+  position: relative;
+  border-radius: 50% 50% 7% 7% / 27% 27% 7% 7%;
+  outline: 1px solid #bb9859aa;
+  outline-offset: 4px;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: var(--pearl);
+}
+.look-illustration img {
+  position: absolute;
+  width: 112%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.look-illustration img[src$="/pheras.webp"] {
+  width: 118%;
+  object-position: center 48%;
+}
+.look-advice strong {
+  font: italic 500 clamp(23px, 7.3cqw, 32px)/1.14 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.look-advice p {
+  max-width: 38ch;
+  margin: 7px auto 0;
+  font-size: clamp(13px, 3.8cqw, 16px);
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.look-advice a {
+  min-height: 44px;
+  text-decoration: underline;
+  font-size: 14px;
+}
+.look-palette {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--space) auto 0;
+  max-width: 320px;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(11px, 3.2cqw, 13px);
+  font-weight: 500;
+}
+.look-palette .fabric {
+  width: clamp(55px, 18cqw, 75px);
+  height: clamp(28px, 6.5cqh, 46px);
+  margin: 0 auto 8px;
+}
+@container (max-height: 510px) {
+  .look-board {
+    --space: 12px;
+  }
+  .look-illustration {
+    width: min(100%, max(134px, 100cqh - 228px));
+  }
+  .look-board h3 {
+    font-size: 14px;
+  }
+  .look-advice strong {
+    font-size: 22px;
+  }
+  .look-advice p {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .event-swatches i {
+    transition: transform .38s var(--spring);
+  }
+  .event-invite:is(:hover,:focus-visible) i:first-child {
+    transform: rotate(-42deg);
+  }
+  .event-invite:is(:hover,:focus-visible) i:last-child {
+    transform: rotate(42deg);
+  }
+}
+@media (max-width: 359px) {
+  .look-tabs {
+    gap: 0;
+    margin-inline: -4px;
+    max-width: none;
+    justify-self: center;
+    width: 100vw;
+  }
+  .look-tab {
+    padding: 4px;
+    width: calc(100% / 7);
+    min-width: 44px;
+  }
+  .look-tab img {
+    width: 100%;
+  }
+}
+@media (min-width: 720px), (orientation: landscape) and (max-height: 500px) {
+  dialog.lookbook {
+    width: min(100vw, 900px);
+    height: min(100dvh, 950px);
+  }
+  .look-layout {
+    grid-template-areas: 'art title' 'art tabs';
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 40%, 324px);
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: max(10px, env(safe-area-inset-top)) max(12px, var(--side-inset)) var(--safe-b);
+    column-gap: clamp(12px, 2.5vw, 28px);
+  }
+  .look-top {
+    grid-area: title;
+  }
+  .look-modes button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .look-top h2 {
+    font-size: clamp(12px, 2.1vw, 15px);
+  }
+  .look-view {
+    grid-area: art;
+  }
+  .look-tabs {
+    grid-area: tabs;
+    flex-direction: column;
+    margin: 0;
+  }
+  .look-tab {
+    gap: 12px;
+    text-align: left;
+    justify-content: flex-start;
+    padding: 8px;
+  }
+  .look-tab img {
+    width: 48px;
+    height: 48px;
+  }
+  .look-tab span {
+    display: block;
+    font-size: 15px;
+    font-weight: 570;
+  }
+  .look-tab small {
+    display: block;
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+}
+@media (min-width: 890px) and (min-height: 620px) {
+  dialog.lookbook {
+    height: min(94dvh, 950px);
+    border-radius: 26px;
+  }
+  .look-layout {
+    padding: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-page img,
+  .look-board,
+  dialog.lookbook {
+    animation: none;
+  }
+}

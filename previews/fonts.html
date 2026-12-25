@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MJ Mart · Font comparison</title>
+    <style>
+      * { box-sizing: border-box }
+      body {
+        margin: 0 auto;
+        padding: 20px;
+        background: #eef3f9;
+        color: #153258;
+        font: 15px/1.4 system-ui, sans-serif;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        justify-content: center;
+        gap: 24px;
+        max-width: 844px;
+      }
+      section { width: 100%; max-width: 390px; justify-self: center }
+      a {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 0 6px 12px;
+        text-decoration: none;
+        color: inherit;
+      }
+      a:hover { text-decoration: underline }
+      span { font-size: 13px }
+      iframe {
+        display: block;
+        width: 100%;
+        height: clamp(540px, 100dvh - 80px, 844px);
+        border: 0;
+        border-radius: 24px;
+        background: white;
+        box-shadow: 0 4px 22px #15325812, 0 0 0 1px #1532580d;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <a href="/#mart"><strong>Apple</strong><span>Native SF ↗</span></a>
+      <iframe title="MJ Mart with the device font" src="/#mart"></iframe>
+    </section>
+    <section>
+      <a href="/?font=android#mart"><strong>Android preview</strong><span>Inter ↗</span></a>
+      <iframe title="MJ Mart with Inter" src="/?font=android#mart"></iframe>
+    </section>
+  </body>
+</html>
