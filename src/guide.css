@@ -1097,7 +1097,6 @@
 }
 .stay-overview > .guide-head {
   padding-left: calc(var(--page-edge) + var(--stay-indent));
-  justify-content: flex-start;
 }
 .stay-overview .guide-head button {
   flex: none;

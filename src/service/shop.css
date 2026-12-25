@@ -278,12 +278,6 @@
   object-fit: cover;
   border-radius: inherit;
 }
-.shop-rail hr {
-  border: none;
-  border-top: 1px solid var(--rs-line);
-  width: 75%;
-  margin: 6px auto;
-}
 .shop-list {
   flex: 1;
   min-width: 0;

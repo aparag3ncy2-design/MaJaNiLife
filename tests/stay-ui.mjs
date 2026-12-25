@@ -58,6 +58,11 @@ try {
     }
     const checkLayout = async () => {
       await page.evaluate(() => document.fonts.ready)
+      const header = page.locator('.stay-overview > .guide-head')
+      const signOut = await header.getByRole('button', { name: 'Sign out', exact: true }).boundingBox()
+      const right = await header.evaluate(el =>
+        el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight))
+      assert.ok(Math.abs(signOut.x + signOut.width - right) <= 1, 'Sign out at the right edge of My Stay')
       const layout = await page.locator('.stay-page > .guide-head h1, .stay-welcome, .stay-name, .stay-assignment, .room-shares h3, .room-shares li')
         .evaluateAll(els => els.map(el => {
           const { left, top, bottom } = el.getBoundingClientRect()

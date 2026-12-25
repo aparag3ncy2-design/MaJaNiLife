@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useLayoutEffect, type RefObject } from 'react'
-import { Rotate, Profile } from '../icons'
-import type { Product, Order } from './model'
+import { Profile } from '../icons'
+import type { Product } from './model'
 import { Photo, ProductDescription, Quantity, SaveItem, Sheet, type CartActions } from './ShopControls'
 
 function Categories() {
@@ -43,17 +43,13 @@ function reveal(pane: HTMLElement, target: Element | null) {
 type Props = {
   cart: CartActions
   products: Product[]
-  orders: Order[]
   filter: string
   select: (s: string) => void
   favourites: boolean
-  buyAgain: boolean
   saved: string[]
   toggle: (id: string) => void
   term: string
-  signedIn: boolean
-  open: (tab: 'Buy Again') => void
-  account: () => void
+  signIn?: () => void
   busy: boolean
   reset: () => void
   position: RefObject<ShopScroll>
@@ -62,17 +58,13 @@ type Props = {
 export default function ShopMenu({
   cart,
   products,
-  orders,
   filter: selectedCategory,
   select,
   favourites,
-  buyAgain,
   saved,
   toggle,
   term,
-  signedIn,
-  open,
-  account,
+  signIn,
   busy,
   reset,
   position,
@@ -95,13 +87,9 @@ export default function ShopMenu({
   const rail = useRef<HTMLElement>(null)
   const hasItems = cart.count > 0
   const hadItems = useRef(hasItems)
-  const previous = new Set(
-    orders.filter((o) => o.status !== 'Cancelled').flatMap((o) => o.items.map((i) => i.id)),
-  )
   const query = searchText(term)
   const matches = products.filter((item) => {
     if (favourites && !saved.includes(item.id)) return false
-    if (buyAgain && !previous.has(item.id)) return false
     if (filter !== 'All Items' && item.category !== filter) return false
     const search = [
       item.name,
@@ -113,7 +101,7 @@ export default function ShopMenu({
   })
   // Snapshot each pane on exit so a fling needs no JavaScript on scroll.
   // A different result set starts at the top, before the next paint.
-  const view = [filter, favourites, buyAgain, query].join(':')
+  const view = [filter, favourites, query].join(':')
   useLayoutEffect(() => {
     const menu = list.current!
     const categories = rail.current!
@@ -156,25 +144,14 @@ export default function ShopMenu({
               {name}
             </button>
           ))}
-          {signedIn && (
-            <>
-              {!buyAgain && (
-                <button onClick={() => open('Buy Again')}>
-                  <span>
-                    <Rotate size={24} aria-hidden />
-                  </span>
-                  Buy Again
-                </button>
-              )}
-              <hr />
-            </>
+          {signIn && (
+            <button className="shop-account" onClick={signIn} disabled={busy}>
+              <span>
+                <Profile size={22} aria-hidden />
+              </span>
+              Sign in
+            </button>
           )}
-          <button className="shop-account" onClick={account} disabled={busy}>
-            <span>
-              <Profile size={22} aria-hidden />
-            </span>
-            {signedIn ? 'Sign out' : 'Sign in'}
-          </button>
         </nav>
         <div className="shop-list" ref={list}>
           <div className="rs-products">
@@ -210,9 +187,7 @@ export default function ShopMenu({
                 ? 'No items found.'
                 : favourites
                   ? 'No favourites here yet. Tap a heart to save an item.'
-                  : buyAgain
-                    ? 'Your previous items will appear here.'
-                    : 'Nothing is available right now.'}
+                  : 'Nothing is available right now.'}
               <button onClick={reset}>Show all items</button>
             </div>
           )}

@@ -98,10 +98,35 @@ async function publicMenu(page) {
   await cartCount(page, 0)
   assert.equal(await page.locator('.rs-login,.rs-order,.guest-rows').count(), 0)
   assert.equal(await button(shop, 'Sign out').count(), 0)
+  assert.equal(await button(shop, 'Buy Again').count(), 0)
   assert.doesNotMatch(await shop.innerText(), /Room 204|Suite 509|Anaya Mehta|Test Guest/i)
   await shopScreen(page)
 }
 const mobileField = (page) => field(page, 'Mobile number')
+async function guestMenuActions(page) {
+  const shop = page.locator('.rs-shop')
+  await shop.locator('.shop-rail').waitFor()
+  await button(shop.locator('.shop-head'), 'Orders').waitFor()
+  for (const label of ['Sign in', 'Sign out', 'Buy Again'])
+    assert.equal(await button(shop, label).count(), 0, label + ' should be absent from MJ Mart')
+}
+async function signOutFromStay(page) {
+  const header = page.locator('.stay-page > .guide-head')
+  const signOut = button(header, 'Sign out')
+  await signOut.waitFor()
+  const rect = await signOut.boundingBox()
+  const head = await header.boundingBox()
+  assert.ok(rect.x >= head.x + head.width / 2, 'Sign out should be on the right in My Stay')
+  await signOut.tap()
+  await mobileField(page).waitFor()
+  await tap(page, 'MJ Mart')
+  await publicMenu(page)
+}
+async function signOutFromMart(page) {
+  await guestMenuActions(page)
+  await tap(page, 'My Stay')
+  await signOutFromStay(page)
+}
 async function login(page, key) {
   const form = page.locator('.rs-login')
   await fillLogin(page, key)
@@ -395,8 +420,7 @@ async function cartRecovery(engine) {
   await tap(page, 'Orders')
   await page.getByText(/No orders in this session/).waitFor()
   await tap(page, 'Back to menu')
-  await tap(page, 'Sign out')
-  await publicMenu(page)
+  await signOutFromMart(page)
   assert.equal(
     await page.evaluate(() => JSON.stringify(sessionStorage).includes('Bring with lunch')),
     false,
@@ -516,8 +540,7 @@ async function unifiedSignIn() {
   await guestOnly()
   await go('#mart')
   await checkHeader(page, 'Anaya Mehta', 'Room 204')
-  await tap(page, 'Sign out')
-  await publicMenu(page)
+  await signOutFromMart(page)
 
   // Direct admin entry accepts either kind of credential. The server chooses the role.
   await go('#admin')
@@ -766,12 +789,10 @@ async function run() {
   await visible(suite, 'Cancelled')
   assert.doesNotMatch(await suite.locator('.rs-shop').innerText(), /received by MJ Mart/i)
   await tap(guest, 'Back to menu')
-  await tap(guest, 'Buy Again')
-  await button(guest, 'Add Bhujia').waitFor()
-  assert.equal(await button(guest, 'Add Fresh Towels').count(), 0)
-  await shot(guest, 'buy-again')
+  await guestMenuActions(guest)
   await tap(guest, 'Snacks')
-  assert.equal(await button(guest, 'Add Kurkure').count(), 0)
+  await button(guest, 'Add Kurkure').waitFor()
+  assert.equal(await button(guest, 'Add Fresh Towels').count(), 0)
   assert.equal(await button(guest, 'Add Fresh lime soda').count(), 0)
   await button(guest, 'Add Bhujia').waitFor()
   await addOne(guest, 'Bhujia')
@@ -803,8 +824,7 @@ async function run() {
   // A guest's selections and favourites must not appear in the public shop.
   await tap(guest, 'Add ORS')
   await tap(guest, 'Save ORS')
-  await tap(guest, 'Sign out')
-  await publicMenu(guest)
+  await signOutFromMart(guest)
   await button(guest, 'Save ORS').waitFor()
   await tap(guest, 'Explore')
   await guest.locator('.model.loaded').waitFor({ timeout: 45000 })
@@ -892,7 +912,6 @@ async function run() {
   assert.equal(await phone.locator('.shop-cart').evaluate((node) => node.scrollTop), cartTop)
   await visible(phone, '8 items')
   await checkRoom(phone, 'Kabir Rao', 'Suite 307')
-  assert.equal(await phone.getByText('Kabir Rao').count(), 0)
   assert.equal(submitted.length, 0)
   const orders = []
   for (const batch of batches) {
@@ -923,19 +942,19 @@ async function run() {
   }
   await shot(staff, 'wedding-queue')
   await tap(phone, 'Back to menu')
-  await tap(phone, 'Buy Again')
+  await guestMenuActions(phone)
   await tap(phone, 'Drinks')
   await button(phone, 'Add Coffee').waitFor()
-  assert.equal(await phone.locator('.rs-item').count(), 3)
-  await shot(phone, 'buy-again-drinks')
+  await button(phone, 'Add Masala Chai').waitFor()
+  assert.equal(await button(phone, 'Add Kurkure').count(), 0)
+  await shot(phone, 'drinks-after-order')
   await tap(phone, 'My Stay')
   await phone.locator('.stay-room').filter({ hasText: 'Suite 307' }).waitFor()
   assert.equal(await phone.locator('.rs-login').count(), 0)
-  assert.equal(await phone.getByText('Kabir Rao').count(), 0)
+  assert.equal(await phone.locator('.stay-name').textContent(), 'Kabir Rao')
+  await phone.locator('summary.stay-row').filter({ hasText: 'Requests & orders' }).tap()
   await visible(phone, 'Received')
-  await tap(phone, 'MJ Mart')
-  await tap(phone, 'Sign out')
-  await publicMenu(phone)
+  await signOutFromStay(phone)
 
   await tap(staff, 'Guests')
   await tap(staff, 'Add guest')
@@ -958,7 +977,8 @@ async function run() {
   assert.doesNotMatch(await phone.locator('.rs').innerText(), /Kabir Rao|Second Guest/)
   await login(phone, 'shared')
   assert.equal(await field(phone, 'Guest name').count(), 0)
-  await checkRoom(phone, 'Kabir Rao', 'Suite 307')
+  await checkRoom(phone, 'Second Guest', 'Suite 307')
+  assert.doesNotMatch(await phone.locator('.shop-recipient').innerText(), /Kabir Rao/)
   assert.equal(submitted.length, batches.length)
   console.log('Mobile checkout and independent sign-in for a shared room passed.')
   console.log(

@@ -11,7 +11,7 @@ import { Cart, defaults } from './Cart'
 import { isRoomNumber } from './room.mjs'
 import './shop.css'
 
-type Tab = 'Menu' | 'Orders' | 'Cart' | 'Favourites' | 'Buy Again'
+type Tab = 'Menu' | 'Orders' | 'Cart' | 'Favourites'
 type Basket = { key: string; lines: Line[]; options: typeof defaults }
 type Props = {
   data?: GuestSnapshot
@@ -253,7 +253,7 @@ function Storefront({
   const position = useRef<ShopScroll>(draft?.position ?? { list: 0, rail: 0, cart: 0 })
   const head = useRef<HTMLElement>(null)
   const favourites = tab === 'Favourites'
-  const browsing = tab === 'Menu' || favourites || tab === 'Buy Again'
+  const browsing = tab === 'Menu' || favourites
   const { lines } = basket
   const count = lines.reduce((n, l) => n + l.quantity, 0)
   const limit = orderLimit(lines)
@@ -287,7 +287,7 @@ function Storefront({
     setSearching(false)
   }
   function go(next: Tab) {
-    if (next === 'Favourites' || next === 'Buy Again') {
+    if (next === 'Favourites') {
       setReturnTo(tab === 'Cart' ? 'Cart' : 'Menu')
       reset()
     }
@@ -342,8 +342,7 @@ function Storefront({
         dismiss()
       }
       if (next === 'Cart' && count) setTab('Cart')
-      else if (next === 'Favourites' || (guest && (next === 'Orders' || next === 'Buy Again')))
-        setTab(next)
+      else if (next === 'Favourites' || (guest && next === 'Orders')) setTab(next)
       else setTab('Menu')
     }
     window.addEventListener('popstate', navigate)
@@ -527,7 +526,6 @@ function Storefront({
         <ShopMenu
           cart={cart}
           products={products}
-          orders={orders}
           filter={filter}
           select={(name) => {
             setTerm('')
@@ -535,15 +533,12 @@ function Storefront({
             setFilter(name)
           }}
           favourites={favourites}
-          buyAgain={tab === 'Buy Again'}
           saved={saved}
           toggle={(id) =>
             setSaved((old) => (old.includes(id) ? old.filter((i) => i !== id) : [...old, id]))
           }
           term={term}
-          signedIn={!!guest}
-          open={go}
-          account={guest ? () => send({ action: 'logout' }) : signIn}
+          signIn={guest ? undefined : signIn}
           busy={busy}
           reset={() => {
             reset()
