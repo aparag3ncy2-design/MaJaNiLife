@@ -41,7 +41,7 @@ try {
     }
     // Measure the rendered text itself. A left-aligned flex container can still
     // center its label or push it away from the rest of the column.
-    const checkTextEdge = async (selector, anchor = '.stay-page h1') => {
+    const checkTextEdge = async (selector, anchor = '.stay-assignment') => {
       await page.evaluate(() => document.fonts.ready)
       const offsets = await page.locator(selector).evaluateAll(elements => elements.map(el => {
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
@@ -63,7 +63,7 @@ try {
       const right = await header.evaluate(el =>
         el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight))
       assert.ok(Math.abs(signOut.x + signOut.width - right) <= 1, 'Sign out at the right edge of My Stay')
-      await checkTextEdge('.stay-welcome,.stay-name', '.stay-room')
+      await checkTextEdge('.stay-overview h1,.stay-welcome,.stay-name', '.stay-room')
       const key = await page.locator('.stay-assignment svg').boundingBox()
       const layout = await page.locator('.stay-page > .guide-head h1, .stay-welcome, .stay-name, .stay-assignment, .room-shares h3, .room-shares li')
         .evaluateAll(els => els.map(el => {
@@ -73,7 +73,7 @@ try {
         }))
       assert.equal(layout.length, 5 + data.sharedWith.length)
       for (const [i, item] of layout.entries()) {
-        const left = i === 1 || i === 2 ? key.x : layout[0].left
+        const left = i < 3 ? key.x : layout[3].left
         assert.ok(Math.abs(item.left - left) <= 1)
         assert.ok(['left', 'start'].includes(item.align))
         assert.ok(!item.clipped)
@@ -149,7 +149,7 @@ try {
     data.sharedWith = []
     await page.goto(new URL('?pending#stay', origin).href)
     await page.locator('.stay-pending').waitFor()
-    await checkTextEdge('.stay-welcome', '.stay-room')
+    await checkTextEdge('.stay-overview h1,.stay-welcome', '.stay-room')
     assert.equal(await page.locator('.room-shares,.stay-assignment').count(), 0)
     await shot('pending-' + width)
     data.role = null

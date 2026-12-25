@@ -1095,9 +1095,6 @@
   text-align: left;
   justify-content: flex-start;
 }
-.stay-overview > .guide-head {
-  padding-left: calc(var(--page-edge) + var(--stay-indent));
-}
 .stay-overview .guide-head button {
   flex: none;
 }
