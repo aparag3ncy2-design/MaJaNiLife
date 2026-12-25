@@ -41,7 +41,7 @@ try {
     }
     // Measure the rendered text itself. A left-aligned flex container can still
     // center its label or push it away from the rest of the column.
-    const checkTextEdge = async selector => {
+    const checkTextEdge = async (selector, anchor = '.stay-page h1') => {
       await page.evaluate(() => document.fonts.ready)
       const offsets = await page.locator(selector).evaluateAll(elements => elements.map(el => {
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
@@ -51,10 +51,10 @@ try {
         range.selectNodeContents(node)
         return [node.textContent, range.getBoundingClientRect().left]
       }))
-      const title = await page.locator('.stay-page h1').boundingBox()
+      const edge = await page.locator(anchor).boundingBox()
       assert.ok(offsets.length)
       for (const [label, left] of offsets)
-        assert.ok(Math.abs(left - title.x) <= 1, label + ' at ' + left + ', expected ' + title.x)
+        assert.ok(Math.abs(left - edge.x) <= 1, label + ' at ' + left + ', expected ' + edge.x)
     }
     const checkLayout = async () => {
       await page.evaluate(() => document.fonts.ready)
@@ -63,6 +63,8 @@ try {
       const right = await header.evaluate(el =>
         el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight))
       assert.ok(Math.abs(signOut.x + signOut.width - right) <= 1, 'Sign out at the right edge of My Stay')
+      await checkTextEdge('.stay-welcome,.stay-name', '.stay-room')
+      const key = await page.locator('.stay-assignment svg').boundingBox()
       const layout = await page.locator('.stay-page > .guide-head h1, .stay-welcome, .stay-name, .stay-assignment, .room-shares h3, .room-shares li')
         .evaluateAll(els => els.map(el => {
           const { left, top, bottom } = el.getBoundingClientRect()
@@ -71,7 +73,8 @@ try {
         }))
       assert.equal(layout.length, 5 + data.sharedWith.length)
       for (const [i, item] of layout.entries()) {
-        assert.ok(Math.abs(item.left - layout[0].left) <= 1)
+        const left = i === 1 || i === 2 ? key.x : layout[0].left
+        assert.ok(Math.abs(item.left - left) <= 1)
         assert.ok(['left', 'start'].includes(item.align))
         assert.ok(!item.clipped)
         if (i) assert.ok(item.top >= layout[i - 1].bottom - 1)
@@ -100,7 +103,7 @@ try {
     }
     assert.equal(await page.getByRole('link', { name: 'Call hospitality' }).getAttribute('href'), 'tel:+12025550102')
     await page.locator('.stay-menus').evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}))
-    await checkTextEdge('.stay-welcome,.stay-name,.stay-assignment strong,.room-shares h3,.room-shares li,' +
+    await checkTextEdge('.stay-assignment strong,.room-shares h3,.room-shares li,' +
       '.stay-shortcuts > *,.stay-row,.stay-row [role=status],.stay-services button,.stay-list .stay-contacts a,.stay-medical')
     await shot('services-' + width)
     await page.getByRole('button', { name: 'Extra towels' }).tap()
@@ -146,6 +149,7 @@ try {
     data.sharedWith = []
     await page.goto(new URL('?pending#stay', origin).href)
     await page.locator('.stay-pending').waitFor()
+    await checkTextEdge('.stay-welcome', '.stay-room')
     assert.equal(await page.locator('.room-shares,.stay-assignment').count(), 0)
     await shot('pending-' + width)
     data.role = null
