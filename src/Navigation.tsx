@@ -137,7 +137,7 @@ export function ExploreTabs({ room, change }: { room: boolean; change: (room: bo
   )
 }
 
-export function MapTools({
+export function MapServices({
   go,
   notify,
 }: {
@@ -166,7 +166,7 @@ export function MapTools({
     }
   }
   return (
-    <aside className="map-tools">
+    <>
       <button className="round glass" aria-label="Request a buggy" onClick={() => go('buggy')}>
         <Buggy size={24} />
       </button>
@@ -184,6 +184,6 @@ export function MapTools({
           <Download size={21} />
         )}
       </button>
-    </aside>
+    </>
   )
 }

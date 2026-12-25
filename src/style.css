@@ -396,8 +396,7 @@ small {
 .result,
 .detail-top,
 .walk,
-.controls,
-.searchbar {
+.controls {
   display: flex;
   align-items: center;
 }
@@ -438,38 +437,12 @@ small {
   bottom: var(--safe-b);
   left: var(--gutter);
   right: var(--gutter);
-  margin: auto;
-  max-width: 486px;
-  gap: 12px;
+  justify-content: space-between;
+  /* The open map between the two buttons must still accept gestures. */
+  pointer-events: none;
 }
-.searchbar {
-  flex: 1;
-  height: 55px;
-}
-.search {
-  height: 100%;
-  justify-content: flex-start;
-  flex: 1;
-  font-size: 16px;
-  font-weight: 430;
-  letter-spacing: -0.02em;
-  padding-left: 18px;
-  gap: 11px;
-}
-.tour-button {
-  position: relative;
-  width: 55px;
-  height: 100%;
-  padding-right: 3px;
-}
-.tour-button::before {
-  content: '';
-  height: 22px;
-  left: 0;
-  width: 1px;
-  position: absolute;
-  background: #fffc;
-  opacity: 0.28;
+.controls > button {
+  pointer-events: auto;
 }
 .locate.round {
   background: #fff;
@@ -850,17 +823,6 @@ dialog::backdrop {
 @media (max-width: 370px) {
   :root {
     --gutter: 12px;
-  }
-  .controls {
-    gap: 9px;
-  }
-  .search {
-    padding-left: 14px;
-    gap: 8px;
-    font-size: 15px;
-  }
-  .tour-button {
-    width: 47px;
   }
   .detail h2 {
     font-size: 19px;

@@ -35,7 +35,7 @@
   --search-edge: calc(var(--dock-height) + 9px);
   color: var(--ink);
 }
-/* Keep labels above the search bar and wedding navigation. */
+/* Keep labels above the lower map controls and wedding navigation. */
 .app:not(.selected) .terrain {
   padding-bottom: calc(var(--search-edge) - 9px);
 }
@@ -66,19 +66,6 @@
   bottom: var(--search-edge);
   z-index: 2;
 }
-.searchbar {
-  color: var(--ink);
-  background: var(--porcelain);
-  border: 1px solid #fff;
-  box-shadow: 0 2px 9px #00152f23;
-}
-.searchbar .search {
-  font-weight: 480;
-}
-.searchbar .tour-button::before {
-  background: var(--ink);
-  opacity: 0.21;
-}
 .locate.round {
   color: white;
   border: 1px solid #ffffff80;
@@ -100,11 +87,8 @@
     --dock-edge: max(env(safe-area-inset-bottom), 9px);
     --search-edge: calc(var(--dock-height) + 9px);
   }
-  .searchbar,
   .app .locate {
     height: 49px;
-  }
-  .app .locate {
     width: 49px;
   }
   .accuracy,

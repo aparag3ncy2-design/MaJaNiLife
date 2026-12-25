@@ -1037,17 +1037,27 @@
   color: white;
   border: 1px solid #ffffff60;
 }
-@media (max-height: 810px) and (orientation: portrait) {
-  .map-tools {
-    grid-auto-flow: column;
-  }
-}
-.app .search {
-  font-size: clamp(14px, 3.9cqw, 16px);
-  gap: 6px;
+.map-unavailable .map-tools {
+  top: auto;
+  bottom: var(--search-edge);
 }
 .app .accuracy {
   bottom: calc(var(--search-edge) + 64px);
+}
+@media (max-height: 425px) {
+  .app .accuracy {
+    bottom: var(--search-edge);
+    right: calc(var(--gutter) + 58px);
+  }
+}
+@media (max-height: 365px) {
+  /* Keep Search directly below Download and clear of Locate on a short screen. */
+  .map-layer:not(.map-unavailable) .map-tools {
+    grid-template-columns: repeat(2, 44px);
+  }
+  .map-layer:not(.map-unavailable) .map-search {
+    grid-column: 2;
+  }
 }
 .app .detail .row button,
 .app .walk,
@@ -1450,13 +1460,6 @@ details[open] > .stay-row svg:last-child {
   .app .north,
   .map-layer .room-center {
     left: 9px;
-  }
-  .app .searchbar .tour-button {
-    flex: 0 0 44px;
-  }
-  .app .searchbar .search {
-    padding-left: 10px;
-    gap: 5px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

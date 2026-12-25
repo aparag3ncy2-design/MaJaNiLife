@@ -40,7 +40,7 @@ import Service, { SoundCheck, unavailable, useService, type Session } from './se
 import { Home } from './Home'
 import { locationStatus, useGuestSetup } from './GuestSetup'
 import { pageFromHash, type Page } from './guide'
-import { Dock, ExploreTabs, MapTools } from './Navigation'
+import { Dock, ExploreTabs, MapServices } from './Navigation'
 import './guide.css'
 
 const Planner = lazy(() =>
@@ -618,7 +618,7 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
             )}
             {!active && !roomView && (
               <>
-                {mapFailed ? (
+                {mapFailed && (
                   <div className="map-retry">
                     <h2 role="status">The 3D map couldn’t load</h2>
                     <p>You can still search for places and read venue details.</p>
@@ -626,9 +626,18 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
                       Retry 3D map
                     </button>
                   </div>
-                ) : (
-                  <MapTools go={go} notify={notify} />
                 )}
+                <aside className="map-tools" aria-label="Map tools">
+                  {!mapFailed && <MapServices go={go} notify={notify} />}
+                  <button
+                    className="round glass map-search"
+                    aria-label="Search the resort"
+                    aria-haspopup="dialog"
+                    onClick={() => setPanel('venues')}
+                  >
+                    <MagnifyingGlass size={22} aria-hidden />
+                  </button>
+                </aside>
                 {gps.fix && (
                   <button className="glass accuracy" onClick={() => setPanel('gps')}>
                     <i />
@@ -636,23 +645,14 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
                   </button>
                 )}
                 <div className="controls">
-                  <div className="glass searchbar">
-                    <button
-                      className="search"
-                      aria-label="Search the resort"
-                      onClick={() => setPanel('venues')}
-                    >
-                      <MagnifyingGlass size={21} />
-                      Search the resort
-                    </button>
-                    <button
-                      aria-label="Resort tour"
-                      className="tour-button"
-                      onClick={() => setPanel('tour')}
-                    >
-                      <TourIcon size={22} aria-hidden />
-                    </button>
-                  </div>
+                  <button
+                    aria-label="Resort tour"
+                    aria-haspopup="dialog"
+                    className="round glass"
+                    onClick={() => setPanel('tour')}
+                  >
+                    <TourIcon size={23} aria-hidden />
+                  </button>
                   {!mapFailed && (
                     <button
                       className={'locate round' + (gps.fix ? ' tracking' : '')}

@@ -14,7 +14,7 @@ export const rad = Math.PI / 180
 export function overview(view: Viewport, northUp = false): MapPose {
   const portrait = view.h >= view.w
   if (portrait && !northUp) {
-    // Frame the curved cottages and the full guest wing above the search bar.
+    // Frame the curved cottages and the full guest wing above the lower controls.
     // Taller phones need a greater distance to fit the same east-west span.
     return {
       x: -4,

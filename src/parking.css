@@ -39,10 +39,20 @@
 .parking-back svg {
   transform: rotate(180deg);
 }
-@media (max-width: 374px) {
+/* Leave space beside the search button for the two entrance names. */
+@media (max-width: 420px) {
+  .terrain .pin:not(.focus-pin) .arrival-label {
+    font-size: 10px;
+    padding-inline: 5px;
+    gap: 3px;
+  }
+}
+@media (max-width: 384px) {
   .terrain .pin:not(.focus-pin) .arrival-label svg {
     display: none;
   }
+}
+@media (max-width: 374px) {
   .parking-options button {
     flex-direction: column;
     gap: 2px;

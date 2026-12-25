@@ -16,13 +16,15 @@ export function labelCenter(
   tools?: ReturnType<typeof mapToolsBounds>,
   next?: { x: number; y: number; r: number },
 ) {
+  // Use the same right edge when reserving space and placing the next label.
+  const edge = (py: number) => (tools && py < tools.bottom + 52 ? tools.left - 7 : width - 8)
   const left = r + 8,
-    right = width - left
+    right = edge(y) - r
   const clamp = (cx: number) => Math.max(left, Math.min(right, cx))
   if (user && Math.hypot(x - user.x, y - user.y) < 45) return null
   if (tools && y < tools.bottom + 24 && x >= tools.left - 24) return null
+  if (right < left || (right < width - left && x - right > r - 10)) return null
   const fits = (cx: number) => {
-    if (tools && y < tools.bottom + 52 && cx + r > tools.left - 7) return false
     if (user && Math.abs(cx - user.x) < r + 24 && Math.abs(y - 30 - user.y) < 40) return false
     for (const t of shown) {
       const dy = y - t.y
@@ -40,8 +42,7 @@ export function labelCenter(
   // Don't push Reception over the parking sign to reserve space for a
   // label that would be hidden under the map tools on a short phone.
   if (next && Math.abs(next.y - y) < 34 && next.x > x + 44 && next.x < width - 19) {
-    const limit = tools && next.y < tools.bottom + 52 ? tools.left - 7 : width - 8
-    const end = Math.min(limit - next.r, next.x + next.r - 10)
+    const end = Math.min(edge(next.y) - next.r, next.x + next.r - 10)
     const shifted = Math.min(start, end - r - next.r - 8)
     if (shifted >= left && x - shifted <= r - 10 && fits(shifted)) return shifted
   }

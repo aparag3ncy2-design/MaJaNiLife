@@ -35,6 +35,19 @@ try {
   for (const width of [320, 390]) {
     await p.setViewportSize({ width, height: width === 320 ? 568 : 844 })
     await p.waitForTimeout(350)
+    const tools = p.getByRole('complementary', { name: 'Map tools' })
+    const download = await tools.getByRole('button', { name: 'Save map offline' }).boundingBox()
+    const search = tools.getByRole('button', { name: 'Search the resort' })
+    const icon = await search.boundingBox()
+    assert.equal(await search.textContent(), '')
+    assert.ok(icon.width === icon.height && icon.width >= 44)
+    assert.equal(icon.x, download.x)
+    assert.ok(icon.y > download.y + download.height && icon.x > width / 2)
+    await search.tap()
+    const input = p.getByRole('textbox', { name: 'Search places' })
+    await input.waitFor()
+    assert.ok(await input.evaluate((el) => el === document.activeElement))
+    await tap('Close')
     const tour = await p.getByRole('button', { name: 'Resort tour' }).boundingBox()
     const gps = await p.getByRole('button', { name: 'Locate me' }).boundingBox()
     assert.ok(tour.width >= 44 && tour.height >= 44)
@@ -46,7 +59,7 @@ try {
     await shot('tour' + width)
     await tap('Close')
   }
-  console.log('Compact resort tour and location controls clear')
+  console.log('Compact map search, resort tour and location controls clear')
 } finally {
   await browser.close()
 }
