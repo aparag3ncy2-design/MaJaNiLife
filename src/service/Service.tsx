@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ServiceBell, X, Phone, Profile, line } from '../icons'
+import { Clock, ServiceBell, X, Phone, Profile, line } from '../icons'
 import { desk } from '../places'
 import type { Command, Send, Snapshot } from './model'
 import { guestMobile } from './guestPassword.mjs'
@@ -84,6 +84,9 @@ export function useService() {
   const orderAlerts = useOrderAlerts(data)
   const { prepare: prepareSound, release: releaseSound } = orderAlerts
   const [error, setError] = useState('')
+  // Navigation dismisses form messages. A failed session check must remain
+  // visible across tabs until a fresh response tells us who is signed in.
+  const [connectionIssue, setConnectionIssue] = useState('')
   const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
   const active = useRef<AbortController | null>(null)
@@ -95,7 +98,7 @@ export function useService() {
     async (command?: Command): Promise<Snapshot | null> => {
       if (writing.current || (!command && active.current)) return null
       if (!command && !navigator.onLine) {
-        if (!actor) setError(disconnected)
+        if (!actor) setConnectionIssue(disconnected)
         setOffline(true)
         return null
       }
@@ -116,7 +119,7 @@ export function useService() {
         const response = await request(controller.signal, revision.current, command, actor)
         if (active.current !== controller) return null
         setOffline(false)
-        setError((message) => (message === disconnected ? '' : message))
+        setConnectionIssue('')
         if (!response) return null
         // Intermediate sign-in steps do not replace the current session.
         if (previewOtp && response.data.otpPending) return response.data
@@ -144,7 +147,13 @@ export function useService() {
           // Refresh the login mode before offering a new sign-in.
           setData(undefined)
         }
-        if (command || !actor || status === 401) {
+        if (!command && !actor) {
+          setConnectionIssue(
+            status >= 500
+              ? 'Guest services are temporarily unavailable. Please try again shortly.'
+              : 'Couldn’t reach guest services. Check your connection and try again.',
+          )
+        } else if (command || status === 401) {
           setError(
             status === 401 && command?.action === 'login'
               ? 'mobile' in command
@@ -206,7 +215,10 @@ export function useService() {
     return () => navigator.serviceWorker.removeEventListener('message', receive)
   }, [actor, sync])
 
-  return { data, busy, error, offline, sync, orderAlerts, dismiss: () => setError('') }
+  return {
+    data, busy, error: data ? error : connectionIssue || error, offline, sync, orderAlerts,
+    dismiss: () => setError(''),
+  }
 }
 
 export type Session = ReturnType<typeof useService>
@@ -370,6 +382,7 @@ export default function Service({
   label: string
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [retrying, setRetrying] = useState(false)
   const { data, busy, error, offline, sync, dismiss } = session
   const staff = data?.role === 'admin'
   const shopping = mart && data && !staff
@@ -430,23 +443,12 @@ export default function Service({
           )}
         </header>
       )}
-      {error && (
+      {data && error && (
         <div className="rs-alert" role="alert">
           <span>{error}</span>
-          {data ? (
-            <button aria-label="Dismiss message" onClick={dismiss}>
-              <X size={16} aria-hidden />
-            </button>
-          ) : (
-            <button
-              onClick={() => {
-                dismiss()
-                void sync()
-              }}
-            >
-              Retry
-            </button>
-          )}
+          <button aria-label="Dismiss message" onClick={dismiss}>
+            <X size={16} aria-hidden />
+          </button>
         </div>
       )}
       {offline && data?.role && (
@@ -455,12 +457,24 @@ export default function Service({
         </div>
       )}
       {!data && (
-        <div className="rs-empty">
+        <div className="rs-empty rs-session">
           {error ? (
-            <a href={desk}>
-              <Phone />
-              Call reception
-            </a>
+            <>
+              <Clock size={32} aria-hidden />
+              <h3>{mart ? 'MJ Mart is unavailable' : 'Sign-in is unavailable'}</h3>
+              <p role="alert">{error}</p>
+              <button
+                disabled={retrying}
+                onClick={async () => {
+                  setRetrying(true)
+                  await sync()
+                  setRetrying(false)
+                }}
+              >
+                {retrying ? 'Checking…' : 'Retry'}
+              </button>
+              <a href={desk}><Phone size={17} aria-hidden />Call reception</a>
+            </>
           ) : (
             <span role="status">Opening your guide…</span>
           )}

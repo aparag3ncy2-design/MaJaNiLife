@@ -73,8 +73,32 @@ try {
       // Keep both views open. New accounts and first allocations arrive on
       // the existing sessions via the same refreshes guests use on-site.
       const arrival = { mobile: '9' + width + '999999', password: '!' }
+      // A failed initial session check must survive tab changes. A retry
+      // only fetches the session and must never submit credentials.
+      let down = true
+      let attempts = 0
+      await phone.route('**/api/service', route => {
+        if (!down) return route.continue()
+        assert.equal(route.request().method(), 'GET')
+        attempts++
+        return route.fulfill({ status: 503, json: { error: 'Room service is unavailable.' } })
+      })
       await phone.goto(url + '#stay')
+      const retry = button(phone, 'Retry')
+      await retry.waitFor()
+      await button(phone.locator('.wedding-dock'), 'Home').tap()
+      await button(phone.locator('.wedding-dock'), 'My Stay').tap()
+      await retry.waitFor({ timeout: 2500 })
+      await shot(phone, 'signin-retry-' + width)
+      await Promise.all([
+        phone.waitForResponse(r => r.url() === url + 'api/service' && r.status() === 503, { timeout: 2500 }),
+        retry.tap(),
+      ])
+      assert.ok(attempts >= 2)
+      down = false
+      await retry.tap()
       await button(phone, 'Sign in').waitFor()
+      assert.equal(await phone.locator('.rs-session').count(), 0)
       await shot(phone, 'login-' + width)
       await fillLogin(phone, arrival)
       await button(phone, 'Sign in').tap()

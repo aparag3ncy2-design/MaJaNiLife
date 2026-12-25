@@ -38,7 +38,7 @@ Only staff with guest access receive the room directory. Once a room is assigned
 
 Personal transfers, Wi-Fi and previous activity require an in-person identity check. The guest never enters a second code.
 
-1. On the guest’s phone, open **My Stay → My transfers** and tap **Request access**. Find your assigned room directly from **View on map**.
+1. On the guest’s phone, open **My Stay → My transfers** and tap **Request access**. To locate the assigned room, open **Explore → Room Number**.
 2. On the staff dashboard, under **Guests**, open that guest’s record. Check their identity and match the time on their phone to the pending request in India time.
 3. Tap **Approve device** and **Confirm approval**. Only that signed-in device receives access. Unconfirmed requests expire after ten minutes.
 

@@ -937,7 +937,6 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
                     alerts={() => setPanel('alerts')}
                     send={session.sync}
                     busy={session.busy}
-                    room={openRoom}
                     buggyStop={buggyStop}
                     initial={page === 'stay' ? undefined : page}
                   />

@@ -9,7 +9,6 @@ import {
   RoomKey,
   ServiceBell,
   UsersThree,
-  VenuePin,
   X,
   line,
   type Icon,
@@ -59,7 +58,6 @@ type Props = {
   data: GuestSnapshot
   send: Send
   busy: boolean
-  room: () => void
   alerts: () => void
   initial?: RequestKind | 'help'
   buggyStop?: string
@@ -245,7 +243,6 @@ export function Stay({
   data,
   send,
   busy,
-  room,
   alerts,
   initial,
   buggyStop,
@@ -374,15 +371,14 @@ export function Stay({
       {/* Keep disclosures open when returning from a request form. */}
       <div hidden={!!kind || submitted}>
         <section className="stay-room" aria-live="polite" aria-atomic="true">
-          <h2 className="stay-welcome">Welcome to the <em>MaJaNi wedding</em></h2>
+          <h2 className="stay-welcome">Welcome to the <span>MaJaNi wedding</span></h2>
           {guest.name && <p className="stay-name">{guest.name}</p>}
           {guest.room ? (
-            <button className="room-link" onClick={room}>
+            <div className="stay-assignment">
               <RoomKey size={20} aria-hidden />
               <strong>{roomLabel(guest.room)}</strong>
               {stay.wing && <span>{stay.wing}</span>}
-              <span className="stay-map"><VenuePin size={16} aria-hidden />View on map</span>
-            </button>
+            </div>
           ) : (
             <p className="stay-pending"><Clock size={18} aria-hidden /><strong>Room pending</strong><span>Your room will appear here once assigned.</span></p>
           )}

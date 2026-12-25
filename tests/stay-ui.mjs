@@ -7,9 +7,9 @@ const origin = new URL(process.env.PREVIEW_URL || 'http://127.0.0.1:5196/')
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname))
 const browser = await webkit.launch({ executablePath: process.env.WEBKIT })
 try {
-  for (const width of [390, 320, 820]) {
+  for (const width of [390, 320, 820, 1280]) {
     const page = await browser.newPage({
-      viewport: { width, height: width === 320 ? 640 : 844 }, isMobile: true,
+      viewport: { width, height: width === 320 ? 640 : 844 }, isMobile: width < 1024,
       hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
     })
     page.setDefaultTimeout(10000)
@@ -27,13 +27,21 @@ try {
     })
     const shot = async name => {
       await page.evaluate(() => document.fonts.ready)
-      const overflow = await page.locator('.stay-page,.stay-room,.room-link,.stay-list button,.stay-list a')
+      const overflow = await page.locator('.stay-page,.stay-room,.stay-assignment,.stay-list button,.stay-list a')
         .evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className))
       assert.deepEqual(overflow, [])
       if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, name + '.png') })
     }
     await page.goto(new URL('#directory', origin).href)
     await page.getByRole('heading', { name: 'Welcome to the MaJaNi wedding' }).waitFor()
+    const bodyFont = await page.locator('.stay-name').evaluate(el => getComputedStyle(el).fontFamily)
+    for (const el of await page.locator('.stay-welcome, .stay-welcome *').all()) {
+      assert.equal(await el.evaluate(n => getComputedStyle(n).fontFamily), bodyFont)
+      assert.equal(await el.evaluate(n => getComputedStyle(n).fontStyle), 'normal')
+    }
+    assert.equal(await page.locator('.stay-assignment strong').textContent(), 'Room 1101')
+    assert.equal(await page.locator('.stay-room button, .stay-room a').count(), 0)
+    assert.equal(await page.getByText('View on map').count(), 0)
     assert.deepEqual(await page.locator('.room-shares li').allTextContents(), data.sharedWith)
     assert.equal(await page.locator('.stay-name').textContent(), guest.name)
     assert.equal(await page.getByText('Guest directory').count(), 0)
@@ -49,18 +57,14 @@ try {
     await page.getByRole('button', { name: 'Extra towels' }).tap()
     assert.equal(await page.locator('.help-form select').inputValue(), 'towels')
     await page.getByRole('button', { name: 'Back to my stay' }).tap()
-    if (width === 390) {
-      await page.locator('.stay-room .room-link').tap()
-      await page.locator('.room-pin').waitFor({timeout:30000})
-      assert.match(await page.locator('.room-detail').innerText(), /1101/)
-      await shot('stay-room-pin')
-    }
+    await page.locator('.stay-assignment').tap()
+    assert.ok(await page.locator('.stay-room').isVisible())
     guest.room = ''
     guest.name = ''
     data.sharedWith = []
     await page.goto(new URL('?pending#stay', origin).href)
     await page.locator('.stay-pending').waitFor()
-    assert.equal(await page.locator('.room-shares,.room-link').count(), 0)
+    assert.equal(await page.locator('.room-shares,.stay-assignment').count(), 0)
     await shot('pending-' + width)
     assert.deepEqual(errors, [])
     await page.close()

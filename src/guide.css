@@ -1094,12 +1094,12 @@
 .stay-room .stay-welcome {
   display: block;
   margin: 0 0 23px;
-  font: 400 clamp(30px, 9.4cqw, 53px)/1.06 Georgia, 'Times New Roman', serif;
+  font: 500 clamp(30px, 9.4cqw, 53px)/1.1 var(--body);
   text-transform: none;
   letter-spacing: -.04em;
   text-align: center;
 }
-.stay-welcome em {
+.stay-welcome span {
   display: block;
   margin-top: 2px;
   color: #365f91;
@@ -1110,30 +1110,21 @@
   letter-spacing: -.025em;
   color: inherit;
 }
-.stay-page .room-link, .stay-room .stay-pending, .room-shares h3, .stay-map {
+.stay-assignment, .stay-room .stay-pending, .room-shares h3 {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   flex-wrap: wrap;
 }
-.stay-page .room-link {
+.stay-assignment {
   margin: 4px auto 0;
   padding-block: 5px;
   font-size: 15px;
 }
-.room-link strong {
+.stay-assignment strong {
   font-size: clamp(16px, 4.6cqw, 21px);
   font-weight: 530;
-}
-.room-link .stay-map {
-  background: #fff;
-  border-radius: 24px;
-  padding: 9px 13px;
-  margin-left: 4px;
-  color: var(--navy);
-  font-size: 13px;
-  font-weight: 570;
 }
 .stay-pending {
   color: var(--muted);

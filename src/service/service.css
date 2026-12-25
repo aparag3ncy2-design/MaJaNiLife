@@ -128,6 +128,33 @@ dialog.rs[open] {
   color: var(--royal);
   font-weight: 600;
 }
+.rs-session {
+  flex: 1;
+  overflow: auto;
+  justify-content: safe center;
+  padding: 24px var(--rs-gutter) max(24px, var(--safe-b));
+}
+.rs-session h3 {
+  color: var(--navy);
+  font-size: 21px;
+  margin: 8px 0 0;
+}
+.rs-session p {
+  max-width: 32ch;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+.rs-session button {
+  width: min(100%, 240px);
+  border-radius: 14px;
+  background: var(--action-gradient);
+  color: white;
+}
+.rs-session a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
 .rs-login,
 .rs-scroll {
   overflow: auto;

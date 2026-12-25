@@ -93,7 +93,7 @@ async function check(engine, device, mobile, room) {
       await page.locator('.shop-recipient').filter({ hasText: room }).filter({ hasText: 'Kabir Rao' }).waitFor()
       await page.goto(origin + '/#stay')
     }
-    const stay = page.locator('.stay-room .room-link').filter({ hasText: room })
+    const stay = page.locator('.stay-assignment').filter({ hasText: room })
     await stay.waitFor()
     await page.reload()
     await stay.waitFor()
