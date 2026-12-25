@@ -98,6 +98,10 @@ async function check(engine, width) {
       ['.shop-detail-photo', 'h3', '.shop-sticker'].map((s) => detail.locator(s).boundingBox()),
     )
     assert.ok(photo.y + photo.height <= heading.y && heading.y + heading.height <= note.y)
+    const left = await detail.locator('.shop-detail').evaluate(
+      (el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft),
+    )
+    assert.ok(Math.abs(heading.x - left) < 1 && Math.abs(note.x - left) < 1)
     if (process.env.SHOTS)
       await guest.screenshot({ path: join(process.env.SHOTS, 'dairy-milk-' + width + '.png'), animations: 'disabled' })
     await detail.getByRole('button', { name: 'Close', exact: true }).tap()
