@@ -17,6 +17,7 @@ try {
     reducedMotion: 'reduce',
   })
   const p = await c.newPage()
+  await p.addInitScript(() => localStorage.setItem('royal.setup.v1', 'done'))
   // Keep the confirmed starts in the future so reminders can be exercised year-round.
   await p.clock.setFixedTime(new Date('2026-12-16T06:45:00Z'))
   p.setDefaultTimeout(35000)
@@ -36,6 +37,7 @@ try {
   await shot('pool')
   await tap('Save Infinity Pool')
   await tap('View route')
+  await p.locator('.from select').selectOption('reception')
   await wait('.path')
   await shot('route')
   await p.locator('select').selectOption('gate')

@@ -52,3 +52,11 @@ test('WebKit simulator and phone timestamps agree and motion ends at the exact f
   assert.equal(glide(a, b, 1), b)
   assert.equal(glide(a, b, 1.4), b)
 })
+
+test('a reliable first moving fix can already supply a direction', () => {
+  assert.equal(walkingFix(undefined, sample(0, 0), 1.1, 0).heading, 0)
+  assert.equal(walkingFix(undefined, sample(0, 0), 1.1, 90).heading, Math.PI / 2)
+  assert.equal(walkingFix(undefined, sample(0, 0), 0, 90).heading, undefined)
+  assert.equal(walkingFix(undefined, sample(0, 0, 26), 1.1, 90).heading, undefined)
+  assert.equal(walkingFix(undefined, sample(0, 0), 1.1, null).heading, undefined)
+})

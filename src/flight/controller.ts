@@ -44,7 +44,7 @@ const focusViews: Partial<Record<Landmark, FocusView>> = {
 // on each finger movement. Switching light sources only replaces the scene.
 export function mapController(surface: HTMLDivElement, initial: MapProps) {
   const media = matchMedia('(prefers-reduced-motion: reduce)')
-  const { paint, measureLabels } = overlay(surface)
+  const { paint, measureLabels, setCompass } = overlay(surface)
   let state = initial,
     model: Model | undefined
   const reduced = () => media.matches
@@ -332,6 +332,7 @@ export function mapController(surface: HTMLDivElement, initial: MapProps) {
   media.addEventListener('change', wake, { signal: events.signal })
   return {
     sync,
+    setCompass,
     current: () => ({ pose: nav.getPose(), view: v, elapsed }),
     setModel(value?: Model) {
       model = value

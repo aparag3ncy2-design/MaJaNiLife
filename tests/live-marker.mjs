@@ -37,12 +37,10 @@ try {
     })
   await page.goto(new URL('#map', process.env.PREVIEW_URL || 'http://127.0.0.1:4173/').href)
   await page.locator('.model.loaded .world[data-renderer]').waitFor()
-  await tap('Locate me')
-  await checkLocationSheet()
-  await tap('Use my location')
   await dot.waitFor()
-  const fill = await dot.locator('.marker-core').evaluate((el) => getComputedStyle(el).backgroundImage)
-  assert.match(fill, /rgb\(8,? 110,? 255\)|#086eff/i, 'old preferences must keep the blue beacon')
+  const fill = await dot.locator('.marker-core').evaluate((el) => getComputedStyle(el).backgroundColor)
+  assert.equal(fill, 'rgb(255, 255, 255)')
+  assert.equal(await page.locator('.route-ring,.uncertainty,.path:visible').count(), 0)
   await centred()
   await page.waitForTimeout(300)
   // Free the camera so the dot moves across the screen as the guest walks.
@@ -98,6 +96,7 @@ try {
     )
   }
   await step(4, -1)
+  await dot.locator('.route-arrow').waitFor()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(750)

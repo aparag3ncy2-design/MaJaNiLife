@@ -24,12 +24,19 @@ export function walkingFix(
   speed: number | null,
   course: number | null,
 ): Fix {
-  if (!prev) return stationary(reading)
   const { point, at, accuracy } = reading
+  const moving = speed != null && Number.isFinite(speed) && speed >= 0.4
+  const bearing = moving && course != null && course >= 0 && course < 360
+    ? (course * Math.PI) / 180
+    : undefined
+  if (!prev) {
+    const first = stationary(reading)
+    if (accuracy <= 20 && bearing !== undefined) first.heading = bearing
+    return first
+  }
   if (at < prev.at) return prev
   const dt = at - prev.at
   const gap = distance(prev.point, point) * meterPerPixel
-  const moving = speed != null && Number.isFinite(speed) && speed >= 0.4
   const stopped = speed != null && speed >= 0 && speed < 0.2
   const threshold = moving
     ? Math.max(0.45, Math.min(2, accuracy * 0.12))
@@ -47,10 +54,7 @@ export function walkingFix(
     stopped
   )
     return stationary(reading)
-  const heading =
-    moving && course != null && course >= 0 && course < 360
-      ? (course * Math.PI) / 180
-      : Math.atan2(point[0] - prev.point[0], prev.point[1] - point[1])
+  const heading = bearing ?? Math.atan2(point[0] - prev.point[0], prev.point[1] - point[1])
   return {
     ...reading,
     heading,

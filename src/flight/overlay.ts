@@ -1,13 +1,13 @@
 import { labelCenter, mapToolsBounds, type VisibleLabel } from '../labels'
 import type { MapProps } from '../Map'
-import { distance, meterPerPixel, position, type Point } from '../geo'
+import { position, type Point } from '../geo'
 import { parkingPoints } from '../parking'
 import { orientMarker } from '../LocationMarker'
 import { places } from '../places'
 import { groundHeight, markerHeight, roomHeight, world } from './registration'
 import type { MapPose } from './navigation'
 import { line, perspective, type ScreenPoint, type Viewport } from './projection'
-import { guideDirection, previewWalk, walkedPart } from './routeGuide'
+import { routeBearing } from './routeGuide'
 
 const pins = places.map((place) => {
   const [x, z] = world(position(place.location))
@@ -17,10 +17,6 @@ const neighbor = pins.map(({ place }) => {
   const id = place.id === 'reception' ? 'imperial' : place.id === 'pool' ? 'rooms' : ''
   return id ? pins.findIndex((pin) => pin.place.id === id) : -1
 })
-const ring = Array.from({ length: 48 }, (_, i) => [
-  Math.cos((i * Math.PI) / 24),
-  Math.sin((i * Math.PI) / 24),
-])
 const show = (el: HTMLElement, visible: boolean) => {
   const value = visible ? 'visible' : 'hidden'
   if (el.style.visibility !== value) el.style.visibility = value
@@ -31,13 +27,15 @@ function placeButton(el: HTMLElement, x: number, y: number) {
 }
 export function overlay(frame: HTMLElement) {
   const buttons = Array.from(frame.querySelectorAll<HTMLButtonElement>('.pin'))
-  const area = frame.querySelector<SVGPathElement>('.uncertainty')!
   const route = frame.querySelector<SVGPathElement>('#ground-route')!
-  const solid = frame.querySelector<SVGPathElement>('.route-solid')!
-  const dashed = frame.querySelector<SVGPathElement>('.route-ahead')!
-  const cutout = frame.querySelector<SVGEllipseElement>('#route-window ellipse')!
-  const guide = frame.querySelector<HTMLElement>('.route-guide')!
-  let plan: Point[] = []
+  const approach = frame.querySelector<SVGPathElement>('.route-approach')!
+  let bearing: number | undefined
+  let orient: (() => void) | undefined
+  // A compass update only turns the arrow. Leave the GPU and camera alone.
+  function setCompass(heading?: number) {
+    bearing = heading
+    orient?.()
+  }
   const ends = frame.querySelectorAll<SVGCircleElement>('.path circle')
   const compass = frame.parentElement!.querySelector<HTMLElement>('.north')
   // Read widths only after a layout or typeface change, never in the camera loop.
@@ -65,90 +63,39 @@ export function overlay(frame: HTMLElement) {
     const ground = here && world(here)
     const level = ground ? groundHeight(...ground) : 0
     const point = ground && fix && screen(...ground, level)
+    let entrance: ScreenPoint | undefined
+    let direction: number | undefined
+    if (track?.length) {
+      const path = track.map((pt) => {
+        const groundPoint = world(pt)
+        return screen(...groundPoint, groundHeight(...groundPoint))
+      })
+      const live = state.origin === 'live' && point
+      const start = live || path[0]
+      entrance = path.at(-1)!
+      // Keep the measured GPS position separate from the nearest mapped
+      // path. A short dashed link closes a gap without moving the arrow.
+      route.setAttribute('d', line(path))
+      if (live) {
+        approach.setAttribute('d', line([live, path[0]]))
+        direction = routeBearing(live, path)
+      } else approach.removeAttribute('d')
+      routeEnd(ends[0], start)
+      routeEnd(ends[1], entrance)
+    } else if (route.hasAttribute('d')) {
+      route.removeAttribute('d')
+      approach.removeAttribute('d')
+    }
     const user = fix && frame.querySelector<HTMLButtonElement>('.you')
-    if (user && point && point.depth > 1 && here && ground && fix) {
+    orient = undefined
+    if (user && point && point.depth > 1 && here && fix) {
       placeButton(user, point.x, point.y)
-      orientMarker(user, fix, here, [point.x, point.y], (pt) => {
+      orient = () => orientMarker(user, fix.heading ?? bearing, here, [point.x, point.y], (pt) => {
         const pos = screen(...world(pt), level)
         return [pos.x, pos.y]
-      })
-      area.setAttribute(
-        'd',
-        line(
-          ring.map(([x, z]) =>
-            screen(ground[0] + fix.accuracy * x, ground[1] + fix.accuracy * z, level),
-          ),
-          true,
-        ),
-      )
-    } else {
-      if (user) show(user, false)
-      area.removeAttribute('d')
-    }
-    let entrance: ScreenPoint | undefined
-    let guided = false
-    let showGuide = false
-    // Zooming out can put a guest well off the walkway under the marker.
-    // In that case keep the blue GPS dot and preview the actual path.
-    const live =
-      track?.length &&
-      state.origin === 'live' &&
-      fix &&
-      distance(track[0], fix.point) * meterPerPixel < 6
-    if (!live && plan.length) plan = []
-    if (track?.length) {
-      const { behind, ahead } = live
-        ? { behind: walkedPart(plan, track), ahead: track }
-        : previewWalk(track)
-      if (live && !behind.length) plan = track
-      const project = (pt: Point) => {
-        const groundPoint = world(pt)
-        return screen(...groundPoint, groundHeight(...groundPoint) + 0.25)
-      }
-      const tail = behind.map(project)
-      const next = ahead.map(project)
-      const start = next[0]
-      route.setAttribute('d', line([...tail, ...next]))
-      solid.setAttribute('d', line([...tail, start]))
-      dashed.setAttribute('d', line(next))
-      routeEnd(ends[0], tail[0] ?? start)
-      entrance = next.at(-1)!
-      routeEnd(ends[1], entrance)
-
-      // Leave the destination clear on a short walk. At a distant GPS fix
-      // preserve the blue dot separately, without drawing across buildings.
-      const clearance = Math.hypot(entrance.x - start.x, entrance.y - start.y)
-      const disc = Math.min(
-        116,
-        Math.max(54, Math.min(w, h) * 0.16),
-        Math.max(36, clearance * 1.35),
-      )
-      const direction = guideDirection(next, disc / 2)
-      if (direction !== undefined && (clearance > 20 || entrance.depth <= 1)) {
-        const near =
-          live &&
-          point &&
-          point.depth > 1 &&
-          Math.hypot(point.x - start.x, point.y - start.y) < disc * 0.38
-        const center = near ? point : start
-        guided = !!near
-        showGuide = true
-        guide.style.setProperty('--disc', disc.toFixed(2) + 'px')
-        guide.style.setProperty('--direction', direction + 'rad')
-        placeButton(guide, center.x, center.y)
-        // Keep the line out of the arrow even on browsers that don't blur
-        // the map behind translucent layers.
-        cutout.setAttribute(
-          'transform',
-          `translate(${center.x} ${center.y}) rotate(22) scale(${disc})`,
-        )
-      }
-    }
-    if (!showGuide && guide.style.visibility === 'visible') {
-      show(guide, false)
-      cutout.setAttribute('transform', 'scale(0)')
-    }
-    user?.toggleAttribute('data-guided', guided)
+      }, direction)
+      orient()
+    } else if (user) show(user, false)
     shown.length = 0
     for (let i = 0; i < pins.length; i++) {
       const { place, x, z, y } = pins[i]
@@ -229,5 +176,5 @@ export function overlay(frame: HTMLElement) {
       label.style.transform = 'translateX(' + (center - px).toFixed(1) + 'px)'
     }
   }
-  return { paint, measureLabels }
+  return { paint, measureLabels, setCompass }
 }

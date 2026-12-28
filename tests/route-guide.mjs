@@ -28,66 +28,92 @@ try {
   const tap = (name) => page.getByRole('button', { name, exact: true }).first().tap()
   const arrow = page.locator('.route-arrow')
   const marker = page.locator('.you')
-  const aligned = () =>
-    page.waitForFunction(() => {
-      const dot = document.querySelector('.you[data-guided]')?.getBoundingClientRect()
-      const arrow = document.querySelector('.route-arrow').getBoundingClientRect()
-      return (
-        dot &&
-        arrow.width &&
-        Math.hypot(
-          dot.left + dot.width / 2 - arrow.left - arrow.width / 2,
-          dot.top + dot.height / 2 - arrow.top - arrow.height / 2,
-        ) < 1
-      )
-    })
+  const shot = async (name) => {
+    if (process.env.SHOTS) {
+      await page.waitForTimeout(600)
+      await page.screenshot({ path: process.env.SHOTS + '/' + engine.name() + '-' + name + '.png' })
+    }
+  }
+  const noRoute = async () => {
+    assert.equal(await page.locator('.path:visible,.route-ring,.uncertainty,.route-guide').count(), 0)
+    await page.waitForFunction(() => !document.querySelector('.path path[d]'))
+  }
+  const checkRoute = async (live) => {
+    await page.waitForFunction((live) => {
+      const path = document.querySelector('#ground-route')
+      const link = document.querySelector('.route-approach')
+      if (!(path.getTotalLength() > 5) || live !== link.hasAttribute('d')) return false
+      const [start, end] = document.querySelectorAll('.path circle')
+      const at = el => ({ x: el.cx.baseVal.value, y: el.cy.baseVal.value })
+      const close = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 1
+      if (!close(at(end), path.getPointAtLength(path.getTotalLength()))) return false
+      const first = path.getPointAtLength(0)
+      if (!live) return close(at(start), first)
+      const box = document.querySelector('.you').getBoundingClientRect()
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      return close(center, at(start)) && close(center, link.getPointAtLength(0)) &&
+        close(first, link.getPointAtLength(link.getTotalLength()))
+    }, live)
+  }
+  page.setDefaultTimeout(16000)
   await page.goto(url)
   await page.locator('.model.loaded').waitFor()
-  await tap('Locate me')
-  await tap('Use my location')
   await marker.waitFor()
-  await arrow.waitFor({ state: 'hidden' })
-  await tap('Search the resort')
-  await page.locator('[data-search-focus]').fill('Infinity Pool')
-  await page.locator('.result .item').first().tap()
-  await tap('View route')
-  await aligned()
-  assert.equal(await page.locator('.from select').inputValue(), 'live')
-  await page.context().setGeolocation(position(712, 341))
-  await page.waitForFunction(() => document.querySelector('.route-solid').getTotalLength() > 40)
-  await aligned()
-  const drawing = await page.evaluate(() => {
-    const style = (selector) => getComputedStyle(document.querySelector(selector))
-    return ['.route-solid', '.route-ahead', '.route-ring ellipse'].map((selector) => [
-      style(selector).stroke,
-      style(selector).strokeDasharray,
-      parseFloat(style(selector).strokeWidth),
-    ])
+  await noRoute()
+  // No course is available at rest. Never display an arbitrary north arrow.
+  await marker.locator('.marker-core').waitFor()
+  await page.evaluate(() => {
+    const event = new Event('deviceorientation')
+    Object.assign(event, { alpha: 80, absolute: false })
+    window.dispatchEvent(event)
   })
-  assert.ok(drawing.every(([stroke]) => stroke === 'rgb(255, 255, 255)'))
-  assert.equal(drawing[0][1], 'none')
-  assert.ok(drawing.slice(1).every(([, dash]) => dash !== 'none'))
-  assert.ok(drawing[2][2] < drawing[1][2])
+  assert.equal(await arrow.isVisible(), false)
+  await page.evaluate(() => {
+    const event = new Event('deviceorientation')
+    Object.assign(event, { webkitCompassHeading: 90, webkitCompassAccuracy: 5 })
+    window.dispatchEvent(event)
+  })
+  await arrow.waitFor()
+  assert.equal(await arrow.locator('path').getAttribute('fill'), 'white')
   const direction = await arrow.evaluate((el) => getComputedStyle(el).transform)
   await page.keyboard.press('ArrowRight')
   await page.waitForFunction(
     (prev) => getComputedStyle(document.querySelector('.route-arrow')).transform !== prev,
     direction,
   )
-  await aligned()
+  await page.context().setGeolocation(position(566, 235))
+  await page.locator('.you[data-moving="true"][data-bearing]').waitFor()
+  await noRoute()
+  await shot('walking')
+  await tap('Search the resort')
+  await page.locator('[data-search-focus]').fill('Infinity Pool')
+  await page.locator('.result .item').first().tap()
+  await noRoute()
+  await tap('View route')
+  await checkRoute(true)
+  assert.equal(await page.locator('.from select').inputValue(), 'live')
+  await page.context().setGeolocation(position(712, 341))
+  await checkRoute(true)
   await page.context().setGeolocation(position(530, 410))
-  await page.locator('.you:not([data-guided]) .marker-symbol').waitFor()
+  await page.waitForFunction(() => document.querySelector('.route-approach').getTotalLength() > 8)
+  await checkRoute(true)
   await arrow.waitFor()
+  await shot('route')
   await page.locator('.from select').selectOption('gate')
-  await page.waitForFunction(() => {
-    const length = (selector) => document.querySelector(selector).getTotalLength()
-    return length('.route-solid') > 100 && length('.route-ahead') > 100
-  })
+  await checkRoute(false)
+  await page.context().setGeolocation(position(535, 410))
+  assert.equal(await page.locator('.from select').inputValue(), 'gate')
+  await checkRoute(false)
   await tap('End route')
-  await arrow.waitFor({ state: 'hidden' })
-  await marker.locator('.marker-symbol').waitFor()
+  await noRoute()
+  await tap('Close place')
+  await tap('Recenter on my location')
+  await marker.waitFor()
+  await noRoute()
+  await tap('Home')
+  await marker.waitFor({state:'detached'})
   assert.deepEqual(errors, [])
-  console.log(engine.name(), 'live route, rotation, off-path fix, preview, and exit OK')
+  console.log(engine.name(), 'granted GPS, compass, walking, live and manual path endpoints, end and exit OK')
 } finally {
   await browser.close()
 }

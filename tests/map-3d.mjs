@@ -28,6 +28,9 @@ try {
   await p.addInitScript(() => {
     localStorage.setItem('royal.theme', 'Night')
     localStorage.setItem('guide.motion', 'off')
+    // Exercise manual location after declining it during setup.
+    localStorage.setItem('royal.setup.v1', 'done')
+    localStorage.setItem('royal.setup.v1.safari', 'done')
   })
   p.setDefaultTimeout(26000)
   const tap = (name) => p.getByRole('button', { name, exact: true }).first().tap()
@@ -79,6 +82,7 @@ try {
   await tap('Infinity Pool')
   await shot('pool')
   await tap('View route')
+  await p.locator('.from select').selectOption('reception')
   await shot('route')
   assert.equal(await p.locator('.pin:visible').count(), 0, 'keep route endpoints clear')
   await tap('End route')

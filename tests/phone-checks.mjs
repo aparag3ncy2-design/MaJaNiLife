@@ -95,19 +95,17 @@ async function checks(engine, options) {
       await p.locator('select').selectOption('gate')
       await p.waitForTimeout(1250)
       await shot('short-route')
+      await guest.close()
       const weak = await browser.newContext({
         ...phone,
         permissions: ['geolocation'],
         geolocation: { latitude: 24.494, longitude: 73.654, accuracy: 240 },
       })
       const r = await weak.newPage()
-      await r.clock.install()
       await r.goto(new URL('#map', url).href)
-      await r.getByRole('button', { name: 'Locate me' }).tap()
-      await r.getByRole('button', { name: 'Use my location' }).tap()
-      await r.waitForTimeout(500)
-      await r.clock.fastForward(21000)
-      await r.getByText(/GPS accuracy is low/).waitFor({ timeout: 3000 })
+      await r.locator('.locate .spinner').waitFor()
+      // Keep the map renderer on its real clock while the GPS watch times out.
+      await r.getByText(/GPS accuracy is low/).waitFor({ timeout: 25000 })
       assert.equal(await r.locator('.you').count(), 0)
       console.log('Pinch, short route and weak GPS checks OK')
     }

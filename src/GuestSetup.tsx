@@ -46,15 +46,16 @@ async function allowLocation() {
 
 type Choices = { alerts: boolean; location: boolean; feedback?: string }
 
-function SetupCard({ signedIn, complete }: {
+function SetupCard({ signedIn, locationStopped, complete }: {
   signedIn: boolean
+  locationStopped: boolean
   complete: (selected: Choices) => void
 }) {
   const platform = support()
   const canNotify = platform === 'supported'
   const canLocate = window.isSecureContext && !!navigator.geolocation
   const [alerts, setAlerts] = useState(canNotify)
-  const [location, setLocation] = useState(canLocate)
+  const [location, setLocation] = useState(canLocate && !locationStopped)
   const [blocked, setBlocked] = useState(false)
   const [busy, setBusy] = useState(false)
   const mounted = useRef(false)
@@ -156,8 +157,7 @@ export function useGuestSetup(
   const [pending, setPending] = useState(awaitingRoom)
   const [connecting, setConnecting] = useState<string>()
 
-  function remember(locate: boolean) {
-    const value = locate ? 'locate' : 'done'
+  function remember(value: 'locate' | 'done' | 'stopped') {
     setChoice(value)
     try {
       localStorage.setItem(setupKey, value)
@@ -211,7 +211,7 @@ export function useGuestSetup(
   }, [actor, connecting, notify])
 
   function complete({ alerts, location, feedback }: Choices) {
-    remember(location)
+    remember(location ? 'locate' : 'done')
     if (alerts) {
       awaitGuest(true)
       if (!actor) signIn()
@@ -220,12 +220,18 @@ export function useGuestSetup(
     else if (!alerts && location) notify('Location is ready for the resort map.')
   }
 
+  // Stopping a watch from a direct map link leaves notification setup available.
+  const needsSetup = !choice || choice === 'stopped'
   return {
-    card: !staff && !choice ? <SetupCard signedIn={!!actor} complete={complete} /> : null,
+    card: !staff && needsSetup ? (
+      <SetupCard signedIn={!!actor} locationStopped={choice === 'stopped'} complete={complete} />
+    ) : null,
     // A guest who used the separate alerts panel has already made a choice.
-    alertsConfigured: () => { if (!choice) remember(false) },
-    autoLocate: !staff && choice === 'locate',
-    stopLocating: () => remember(false),
+    alertsConfigured: () => { if (needsSetup) remember('done') },
+    // Map links can open before Home setup. Reuse a browser grant unless
+    // the guest skipped location or stopped it on this phone.
+    autoLocate: !staff && (!choice || choice === 'locate'),
+    stopLocating: () => remember(needsSetup ? 'stopped' : 'done'),
     connecting: !!connecting,
   }
 }

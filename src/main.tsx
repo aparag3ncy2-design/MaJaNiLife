@@ -299,7 +299,8 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
   const activeKey = active?.id
   const [origin, setOrigin] = useState('')
   useLayoutEffect(() => {
-    if (roomView && !lookup) setOrigin(assignedRoom && !mapFailed ? 'auto' : '')
+    // Room assignment and room lookup only select a pin. Directions are opt-in.
+    if (roomView && !lookup) setOrigin('')
   }, [roomView, guest?.deviceId, guest?.guest.room, lookup, mapFailed])
   const [fitVersion, setFitVersion] = useState(0)
   const [saved, setSaved] = useState(readSaved)
@@ -377,6 +378,7 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
   const { gps, start, stop } = useGPS(import.meta.env.DEV ? preview?.source : undefined)
   const setup = useGuestSetup(guest?.guest.id, staff, () => go('stay'), notify)
   const autoTracking = useRef(false)
+  const cancelledLocation = useRef(false)
   const mapUnavailable = useCallback(() => {
     setMapFailed(true)
     stop()
@@ -385,27 +387,48 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
   }, [stop])
   const retryMap = () => setMapFailed(false)
   useEffect(() => {
-    if (!isMap || mapFailed || !setup.autoLocate || preview) return
+    if (!isMap || preview) return
+    return () => {
+      stop()
+      autoTracking.current = false
+      cancelledLocation.current = false
+    }
+  }, [isMap, preview, stop])
+  // A direct map link can resolve a staff session after the permission check.
+  // Only stop the automatic watch, leaving manual staff location available.
+  useEffect(() => {
+    if (!setup.autoLocate && autoTracking.current) {
+      autoTracking.current = false
+      stop()
+    }
+  }, [setup.autoLocate, stop])
+  useEffect(() => {
+    if (!isMap || mapFailed || !setup.autoLocate || preview || gps.status !== 'idle' || cancelledLocation.current) return
     let cancelled = false
     // Never open a new permission prompt on a later visit if access expired.
     void locationStatus().then((status) => {
-      if (cancelled || status !== 'granted') return
+      if (cancelled || cancelledLocation.current || status !== 'granted') return
       autoTracking.current = true
       start()
     })
     return () => {
       cancelled = true
-      if (autoTracking.current) stop()
-      autoTracking.current = false
     }
-  }, [isMap, mapFailed, setup.autoLocate, preview, start, stop])
-  const defaultStart = active?.stop === 'reception' ? 'gate' : 'reception'
+  }, [isMap, mapFailed, setup.autoLocate, preview, start, gps.status])
   const needsOrigin = origin === 'live' && !gps.fix
-  // Use the gate until an on-site fix arrives. A manual start always wins.
-  const originKey =
-    needsOrigin || !active ? '' : origin === 'auto' ? (gps.fix ? 'live' : 'gate') : origin
+  const originKey = needsOrigin || !active ? '' : origin
   const from = originKey === 'live' && gps.fix ? gps.fix.point : originKey
   const directions = active && from ? route(from, active.stop) : null
+  function viewRoute() {
+    setToast('')
+    setOrigin('live')
+    // Request permission on the tap if this phone hasn't made a choice.
+    // Don't silently substitute the gate or reception for the user's position.
+    if (gps.status === 'idle' && setup.autoLocate && !preview) {
+      autoTracking.current = true
+      start()
+    }
+  }
   const reset = useCallback(() => {
     setMapMode('venues')
     setSelection(undefined)
@@ -469,7 +492,7 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
   useEffect(() => {
     if (gps.status === 'live') {
       if (panel === 'gps') {
-        if (origin) setOrigin(focusedRoom ? 'auto' : 'live')
+        if (origin) setOrigin('live')
         setPanel(null)
       }
       setToast('')
@@ -497,7 +520,7 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
   function switchMap(room: boolean) {
     if (signingIn && session.busy) return
     setSelection(undefined)
-    setOrigin(room && !mapFailed ? 'auto' : '')
+    setOrigin('')
     setPanel(null)
     setToast('')
     setBackPage(undefined)
@@ -547,7 +570,11 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
     else setPanel('gps')
   }
   const closePanel = () => {
-    if (panel === 'gps' && !gps.fix) stop()
+    if (panel === 'gps' && !gps.fix) {
+      cancelledLocation.current = true
+      autoTracking.current = false
+      stop()
+    }
     setPanel(null)
     setToast('')
   }
@@ -732,7 +759,11 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
                 {directions || needsOrigin ? (
                   <>
                     {needsOrigin && (
-                      <p role="status">Location unavailable. Choose a new starting point.</p>
+                      <p role="status">
+                        {gps.status === 'waiting'
+                          ? 'Finding your location… You can also choose a start.'
+                          : 'Choose a starting point or use your location.'}
+                      </p>
                     )}
                     <label className="from">
                       From
@@ -742,7 +773,7 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
                           const v = e.target.value
                           if (v === 'live' && !gps.fix) {
                             setPanel('gps')
-                          } else setOrigin(focusedRoom && v === 'live' ? 'auto' : v)
+                          } else setOrigin(v)
                         }}
                       >
                         {needsOrigin && (
@@ -824,10 +855,7 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
                         ) : (
                           <button
                             className="primary"
-                            onClick={() => {
-                              setToast('')
-                              setOrigin(focusedRoom ? 'auto' : gps.fix ? 'live' : defaultStart)
-                            }}
+                            onClick={viewRoute}
                           >
                             <PersonSimpleWalk /> View route
                           </button>
@@ -988,7 +1016,7 @@ function App({ preview }: { preview?: typeof import('./simulator/Walk') }) {
                   <Crosshair size={34} />
                   <p role="status">
                     {gpsText[gps.status]}
-                    {gps.fix && ' of ±' + gps.fix.accuracy + ' m.'}
+                    {gps.fix && ' ±' + gps.fix.accuracy + ' m.'}
                   </p>
                 </div>
                 <div className="row">

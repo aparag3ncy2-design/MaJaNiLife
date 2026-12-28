@@ -12,7 +12,11 @@ import { generateVAPIDKeys } from 'web-push'
 
 const dir = mkdtempSync(join(tmpdir(), 'mj-setup-'))
 process.env.ROOM_SERVICE_TEST_DB = join(dir, 'test.db')
-const server = await preview({ preview: { host: '127.0.0.1', port: 4483 }, logLevel: 'error' })
+const server = await preview({
+  build: { outDir: process.argv[2] || 'dist' },
+  preview: { host: '127.0.0.1', port: 4483 },
+  logLevel: 'error',
+})
 const url = server.resolvedUrls.local[0]
 const safari = process.env.ENGINE === 'safari'
 const browser = await (safari ? webkit : chromium).launch({
@@ -48,7 +52,9 @@ async function open(hash = '', overrides = {}) {
       },
       watchPosition(success) {
         attempts.push('watch')
-        setTimeout(() => success({ coords, timestamp: Date.now() }), 100)
+        const report = () => success({ coords, timestamp: Date.now() })
+        if (options.pauseWatch) window.report = report
+        else setTimeout(report, 100)
         return 100
       },
       clearWatch() { attempts.push('stop') },
@@ -120,6 +126,43 @@ try {
   assert.equal(await first.card.count(), 0)
   assert.deepEqual(await first.actions(), [])
   await first.page.close()
+
+  const direct = await open('#map', { initialGeo: 'granted' })
+  await direct.button('Recenter on my location').waitFor()
+  await direct.page.locator('.accuracy').tap()
+  await direct.tap('Stop location')
+  await direct.tap('Home')
+  await direct.card.waitFor()
+  assert.equal(await direct.card.getByRole('checkbox', { name: 'Location' }).isChecked(), false)
+  await direct.tap('Open resort map')
+  await direct.button('Locate me').waitFor()
+  assert.deepEqual(await direct.actions(), ['watch', 'stop'])
+  await direct.page.close()
+
+  const pending = await open('#map', { initialGeo: 'granted', pauseWatch: true })
+  await pending.page.locator('.locate .spinner').waitFor()
+  await pending.tap('Locate me')
+  await pending.tap('Cancel')
+  await pending.page.locator('.locate .spinner').waitFor({ state: 'detached' })
+  await pending.tap('Locate me')
+  await pending.button('Use my location').waitFor()
+  assert.deepEqual(await pending.actions(), ['watch', 'stop'])
+  await pending.page.close()
+
+  const ask = await open('#map', { pauseWatch: true })
+  await ask.tap('Search the resort')
+  await ask.page.locator('[data-search-focus]').fill('Infinity Pool')
+  await ask.page.locator('.result .item').first().tap()
+  assert.deepEqual(await ask.actions(), [])
+  await ask.tap('View route')
+  await ask.page.getByText(/Finding your location/).waitFor()
+  assert.deepEqual(await ask.actions(), ['watch'])
+  assert.equal(await ask.page.locator('.path:visible').count(), 0)
+  await ask.page.locator('.from select').selectOption('gate')
+  await ask.page.evaluate(() => window.report())
+  await ask.page.locator('.you').waitFor({ state: 'attached' })
+  assert.equal(await ask.page.locator('.from select').inputValue(), 'gate')
+  await ask.page.close()
 
   const map = await open()
   if (!safari) await map.page.getByRole('checkbox', { name: 'Notifications' }).uncheck()
@@ -212,13 +255,30 @@ try {
     assert.deepEqual(await reminders.checks(), [['Haldi · 9m', 'haldi', false, true]])
     await reminders.page.close()
 
-    const staff = await open()
+    const staff = await open('', { initialGeo: 'granted' })
     await staff.page.getByRole('checkbox', { name: 'Location' }).uncheck()
     await staff.tap('Allow notifications')
     await staff.login('ROYAL-DESK')
     await staff.page.locator('.desk-scroll').waitFor()
     assert.deepEqual(await staff.actions(), ['notify'])
     assert.deepEqual(await staff.checks(), [], 'Staff sign-in must not trigger a test automatically')
+    // Simulate a fresh device setup with a staff cookie and a slow session response.
+    await staff.page.evaluate(() => localStorage.removeItem('royal.setup.v1'))
+    let resume
+    const delayed = new Promise(resolve => { resume = resolve })
+    await staff.page.route(url + 'api/service', async route => {
+      await delayed
+      await route.continue()
+    })
+    await staff.page.goto(url + '?direct#map')
+    await staff.button('Recenter on my location').waitFor()
+    resume()
+    await staff.button('Locate me').waitFor()
+    assert.deepEqual(await staff.actions(), ['watch', 'stop'])
+    await staff.tap('Locate me')
+    await staff.tap('Use my location')
+    await staff.button('Recenter on my location').waitFor()
+    assert.deepEqual(await staff.actions(), ['watch', 'stop', 'watch'])
     await staff.page.close()
   }
   assert.deepEqual(errors, [])

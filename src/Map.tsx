@@ -1,6 +1,7 @@
 import { MapLabel } from './Wayfinding'
 import { RoomKey } from './icons'
-import { LocationMarker } from './LocationMarker'
+import { LocationMarker, watchCompass } from './LocationMarker'
+import { isLocalWalk } from './simulator/local'
 import {
   forwardRef,
   useEffect,
@@ -72,6 +73,10 @@ export const ResortMap = forwardRef<MapControls, MapProps>(function ResortMap(pr
   useLayoutEffect(() => {
     controller.current?.sync(props)
   }, [props])
+  const listenForCompass = !!props.fix && !props.paused && !(import.meta.env.DEV && isLocalWalk())
+  useEffect(() => {
+    if (listenForCompass) return watchCompass(controller.current!.setCompass)
+  }, [listenForCompass])
   useImperativeHandle(ref, () => controller.current!.controls, [])
   useEffect(() => {
     if (!started) return
@@ -124,64 +129,12 @@ export const ResortMap = forwardRef<MapControls, MapProps>(function ResortMap(pr
           Loading 3D map
         </div>
       )}
-      <svg className="ground" width="100%" height="100%" aria-hidden>
-        <path className="uncertainty" />
-      </svg>
-      <svg
-        className="path"
-        width="100%"
-        height="100%"
-        aria-hidden
-        style={{ display: props.track ? '' : 'none' }}
-      >
-        <defs>
-          <mask
-            id="route-window"
-            maskUnits="userSpaceOnUse"
-            x="0"
-            y="0"
-            width="100%"
-            height="100%"
-            stroke="none"
-          >
-            <rect width="100%" height="100%" fill="white" />
-            <ellipse fill="black" rx=".5" ry=".385" transform="scale(0)" />
-          </mask>
-        </defs>
-        <g mask="url(#route-window)">
-          <path id="ground-route" />
-          <path className="route-solid" />
-          <path className="route-ahead" />
-          <circle r="5" fill="#333b3b" stroke="white" strokeWidth="2.5" />
-        </g>
+      <svg className="path" width="100%" height="100%" aria-hidden style={{ display: props.track ? '' : 'none' }}>
+        <path className="route-approach" />
+        <path id="ground-route" />
+        <circle r="5" fill="#333b3b" stroke="white" strokeWidth="2.5" />
         <circle r="6" fill="white" stroke="#ffffff70" strokeWidth="4" />
       </svg>
-      <div className="route-guide" aria-hidden>
-        <svg className="route-ring" viewBox="0 0 280 214">
-          <ellipse
-            cx="140"
-            cy="107"
-            rx="139"
-            ry="106"
-            fill="none"
-            stroke="white"
-            vectorEffect="non-scaling-stroke"
-            strokeDasharray="6.24 6.24"
-          />
-        </svg>
-        <div className="route-glass" />
-        <svg className="route-arrow" viewBox="-22 -22 44 44">
-          <path
-            fill="white"
-            fillRule="evenodd"
-            d="
-            M-10.7 -7.5 Q-13.6 -15.7 -4.6 -12.6 L18.4 -3.3
-            Q24 .1 18.4 3.4 L-2.3 11.9 Q-10.3 14.2 -7.5 5.6
-            L-5.2 0 Z M.6 -1.4 Q-2.1 -1.4 -.8 1.3 L9.6 1.3
-            Q12.8 0 9.6 -1.2 Z"
-          />
-        </svg>
-      </div>
       {places.map((p) => {
         const focused = props.active?.id === p.id
         const room = focused && props.roomPin

@@ -103,6 +103,7 @@ try {
   await button('Find room').tap()
   await button('Room 114').waitFor()
   await button('View route').tap()
+  await page.locator('.from select').selectOption('gate')
   await page.locator('#ground-route[d^="M"]').waitFor({ state: 'attached' })
   assert.match(await page.locator('.room-detail').innerText(), /Room Block B · First floor/)
   await button('Venues').tap()

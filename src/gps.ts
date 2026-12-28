@@ -22,7 +22,7 @@ type GPSState =
 export const gpsText = {
   idle: 'See where you are and follow your walk around the resort.',
   waiting: 'Looking for a GPS signal…',
-  live: 'The shaded area shows the GPS accuracy',
+  live: 'The white arrow follows your direction. GPS accuracy is',
   outside: 'You’re outside the resort. Live location is available on the grounds.',
   weak: 'GPS accuracy is low. Try again outdoors with precise location enabled.',
   denied: 'Location is off. Allow precise location in your browser settings and try again.',

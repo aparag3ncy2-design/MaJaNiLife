@@ -40,7 +40,7 @@ Asset type: detailed physically-based tileable environment texture, square 1:1. 
 
 ## Current glass interface and real-time materials
 
-The current interface uses Blair Medium headings, translucent controls, monochrome amenity icons and a blue location indicator. The original sunset wordmark has been removed from the interface, site icon and architecture. Earlier artwork descriptions in this document record the previous design. The buildings, gardens and moving water are drawn from geometry and shaders. The camera, geometry and map are approximate and require on-site measurement. The sky color and sun position are artistic.
+The current interface uses Blair Medium headings, translucent controls, monochrome amenity icons and a white direction arrow on translucent glass. The original sunset wordmark has been removed from the interface, site icon and architecture. Earlier artwork descriptions in this document record the previous design. The buildings, gardens and moving water are drawn from geometry and shaders. The camera, geometry and map are approximate and require on-site measurement. The sky color and sun position are artistic.
 
 ### Neem foliage
 

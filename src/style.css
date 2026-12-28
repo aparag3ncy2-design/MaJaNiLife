@@ -23,7 +23,6 @@
   color: #fff;
   background: var(--navy);
   --location: #177bf1;
-  --halo: #76c0ff;
   --accent: #fff;
   --text: #fff;
   --paper: var(--navy);
@@ -215,40 +214,22 @@ small {
   stroke-linejoin: round;
   filter: drop-shadow(0 1px 2px #131c1cc9) drop-shadow(0 0 1px #15231e66);
 }
-/* A little light through the gaps keeps the walk legible on pale paving. */
-#ground-route {
-  opacity: 0.16;
+.route-approach {
+  stroke-width: 2.5px;
+  stroke-dasharray: 3 5;
 }
-.route-ahead {
-  --dash: clamp(7px, 1.76vmin, 13px);
-  stroke-linecap: butt;
-  stroke-dasharray: var(--dash) var(--dash);
-}
-.route-guide {
-  position: absolute;
-  top: 0;
-  left: 0;
+.marker-symbol {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  visibility: hidden;
 }
-.model:not(.loaded) .route-guide,
-.app:not(.routing) .route-guide,
-.routing .you[data-guided] .marker-symbol {
-  display: none;
-}
-.route-guide > * {
+.marker-symbol::before {
+  content: '';
   position: absolute;
-  transform: translate(-50%, -50%) rotate(22deg);
-}
-.route-ring {
-  width: calc(var(--disc) * 2.42);
-  height: auto;
-  overflow: visible;
-  stroke-width: clamp(1.15px, 0.21vmin, 1.5px);
-  filter: drop-shadow(0 0 1px #041012ae);
-}
-.route-glass {
-  width: var(--disc);
+  transform: rotate(22deg);
+  width: 52px;
   aspect-ratio: 1.3;
   border-radius: 50%;
   background: linear-gradient(135deg, #faffff42, #d2d5c220 65%, #fffee833), #626f647a;
@@ -261,13 +242,13 @@ small {
     0 2px 12px #081b1d35;
 }
 .route-arrow {
-  width: calc(var(--disc) * 0.38);
+  width: 26px;
   height: auto;
-  transform: translate(-50%, -50%) rotate(var(--direction));
+  transform: rotate(calc(var(--bearing, 0deg) - 90deg));
   filter: drop-shadow(0 1px 1.5px #111e1c73);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .route-glass {
+  .marker-symbol::before {
     background: #3c4846;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -338,59 +319,17 @@ small {
   transition: none;
   border-radius: 50%;
 }
-.marker-symbol,
-.marker-core,
-.pointer {
-  position: absolute;
-  pointer-events: none;
-  border-radius: 50%;
-}
-.marker-symbol {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-}
 .marker-core {
-  background: linear-gradient(#5fbaff, #086eff 65%, #005aca);
-  border: 3px solid white;
-  width: 22px;
-  height: 22px;
-  box-shadow:
-    0 1px 5px #001827ac,
-    0 0 0 5px #8ad0ff40;
-}
-.pointer {
-  inset: 0;
-  transform: rotate(var(--bearing, 0deg));
-  transition:
-    transform 125ms linear,
-    opacity 200ms;
-}
-[data-moving='false'] .pointer {
-  opacity: 0;
-  transition: opacity 180ms;
-}
-.pointer::before,
-.pointer::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.pointer::before {
-  height: 32px;
-  width: 64px;
-  bottom: 76%;
-  background: radial-gradient(ellipse 33px 31px at bottom, #198cff, #26aeff99 58%, #2098ff00 100%);
-  clip-path: polygon(0 0, 100% 0, 65% 100%, 35% 100%);
-}
-.pointer::after {
+  position: relative;
+  width: 11px;
+  height: 11px;
   background: white;
-  width: 12px;
-  height: 8px;
-  top: 1px;
-  clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0a151a80;
+}
+.you[data-bearing] .marker-core,
+.you:not([data-bearing]) .route-arrow {
+  display: none;
 }
 .row,
 .result,
@@ -948,7 +887,6 @@ dialog {
 .model {
   background: var(--navy) var(--art) center / cover;
 }
-.model .ground,
 .model .world {
   position: absolute;
   inset: 0;
@@ -976,13 +914,6 @@ dialog {
 }
 .model .you[hidden] {
   display: none;
-}
-.model .uncertainty {
-  fill: var(--halo);
-  fill-opacity: 0.2;
-  stroke: var(--halo);
-  stroke-opacity: 0.76;
-  stroke-width: 1.25;
 }
 .model.preparing .pin,
 .model.preparing .you,

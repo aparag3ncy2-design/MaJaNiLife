@@ -17,6 +17,10 @@ try {
     geolocation: { latitude: 24.4941136, longitude: 73.654232, accuracy: 6 },
   })
   const p = await c.newPage()
+  await p.addInitScript(() => {
+    localStorage.setItem('royal.setup.v1', 'done')
+    localStorage.setItem('royal.setup.v1.safari', 'done')
+  })
   p.on('pageerror', console.error)
   await p.clock.install({ time: new Date('2026-12-16T10:04:00Z') })
   await p.clock.pauseAt(new Date('2026-12-16T10:05:00Z'))
@@ -58,6 +62,7 @@ try {
   await press('Infinity Pool')
   await record(26)
   await press('View route')
+  await p.locator('.from select').selectOption('reception')
   await record(28)
   await press('End route')
   await press('Close place')
