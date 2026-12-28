@@ -288,10 +288,10 @@ const photos = [...menuOrder.keys(), 'chai', 'towels', 'none']
 const stages = ['Placed', 'Preparing', 'On the way', 'Delivered']
 const digest = (value) => createHash('sha256').update(value).digest()
 
-// Confirm the same account and stay the admin reviewed, without posting
-// contact or transfer details back to the server to perform a deletion.
-function deleteVersion({ id, name, room, active, listed, mobile, profile }) {
-  return digest(JSON.stringify([id, name, room, active, listed, mobile, profile])).toString('base64url')
+// Confirm the account and stay the admin reviewed. The random salt changes
+// on each password enrollment. Neither salt nor verifier is sent to the desk.
+function deleteVersion({ id, name, room, active, listed, mobile, profile, salt }) {
+  return digest(JSON.stringify([id, name, room, active, listed, mobile, profile, salt])).toString('base64url')
 }
 
 async function checkGuestIdentity(tx, { id, room, name }) {
@@ -500,8 +500,9 @@ export class RoomService {
           ORDER BY p.rowid`),
         query(`SELECT c.name FROM me CROSS JOIN martCategories c
           WHERE me.team IN ('owner','mart','delivery','eventOwner') ORDER BY c.position`),
-        query(`SELECT g.id,g.name,g.room,g.listed,g.active,st.profile,st.mobile
+        query(`SELECT g.id,g.name,g.room,g.listed,g.active,st.profile,st.mobile,p.salt
         FROM me CROSS JOIN guestDirectory g LEFT JOIN stays st ON st.guestId=g.id
+        LEFT JOIN guestLogins p ON me.team='owner' AND p.guestId=g.id
         WHERE me.team IN ('owner','hospitality')
           OR (me.team IN ('transport','delivery','eventOwner') AND g.active=1 AND g.name<>'')
         ORDER BY g.name COLLATE NOCASE`),
@@ -837,9 +838,11 @@ export class RoomService {
         assertAccess(me, 'hospitality')
         return importGuests(tx, data.rows, me.team, saveGuest)
       }
-      if (data.action === 'deleteGuest') {
+      if (['deleteGuest', 'deleteGuests', 'resetGuestPasswords'].includes(data.action)) {
         assertAccess(me)
-        return deleteGuest(tx, data)
+        requireValue(!this.smsOtp || data.action !== 'resetGuestPasswords',
+          'Passwords are unavailable during code sign-in.', 409)
+        return changeGuestAccounts(tx, data)
       }
       if (['saveGuest', 'restore', 'revoke', 'signOutGuest', 'resetGuestPassword'].includes(data.action)) {
         assertAccess(me, 'hospitality')
@@ -1027,38 +1030,70 @@ async function editProduct(tx, data, upload) {
   }
 }
 
-async function deleteGuest(tx, data) {
-  const id = text(data.id, 64)
-  const guest = await row(tx, `SELECT g.id,g.name,g.room,g.active,g.listed,s.mobile,s.profile
-    FROM guestDirectory g LEFT JOIN stays s ON s.guestId=g.id WHERE g.id=?`, id)
-  requireValue(guest, 'Guest not found.', 404)
-  requireValue(data.version === deleteVersion(guest),
-    'Guest details changed. Reopen the guest before deleting.', 409)
-  const history = await row(tx, `SELECT COUNT(*) AS total, MAX(open) AS pending FROM (
-    SELECT status NOT IN ('Delivered','Cancelled') AS open FROM orders WHERE guestId=?
-    UNION ALL
-    SELECT status NOT IN ('Completed','Cancelled') FROM stayRequests WHERE guestId=?
-  )`, id, id)
-  requireValue(!history.pending, 'Complete or cancel open orders and requests before deleting this guest.', 409)
+// Always act on explicit, reviewed IDs, never a filter or the whole directory.
+// Recheck the entire selection in the same transaction on every write retry.
+async function changeGuestAccounts(tx, data) {
+  const single = data.action === 'deleteGuest'
+  const reset = data.action === 'resetGuestPasswords'
+  const guests = single ? [data] : data.guests
+  requireValue(Array.isArray(guests) && guests.length >= 1 && guests.length <= 500,
+    'Select between 1 and 500 guests.')
+  if (!single) requireValue(Object.keys(data).every(key => ['action', 'guests'].includes(key)))
+  const versions = new Map()
+  for (const item of guests) {
+    const id = text(item?.id, 64)
+    if (!single) requireValue(id === item.id && !versions.has(id) &&
+      typeof item.version === 'string' && item.version.trim() && item.version.length <= 64 &&
+      Object.keys(item).every(key => ['id', 'version'].includes(key)), 'Check the selected guests.')
+    versions.set(id, item.version)
+  }
+  const ids = [...versions.keys()]
+  const selected = `IN (${ids.map(() => '?').join(',')})`
+  const { rows } = await tx.execute({
+    sql: `SELECT g.id,g.name,g.room,g.active,g.listed,s.mobile,s.profile,p.salt
+      FROM guestDirectory g LEFT JOIN stays s ON s.guestId=g.id
+      LEFT JOIN guestLogins p ON p.guestId=g.id WHERE g.id ${selected}`,
+    args: ids,
+  })
+  if (single) requireValue(rows.length, 'Guest not found.', 404)
+  requireValue(rows.length === ids.length && rows.every(g => versions.get(g.id) === deleteVersion(g)),
+    single ? 'Guest details changed. Reopen the guest before deleting.'
+      : 'Guest details changed. Refresh and review your selection again.', 409)
 
-  // The local code-sign-in tables may still exist after switching back to passwords.
-  const codes = await row(tx, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='smsChallenges'")
-  await tx.batch([
-    { sql: `DELETE FROM pushDeliveries WHERE state='pending' AND subscriptionId IN
-        (SELECT id FROM pushSubscriptions WHERE guestId=?)`, args: [id] },
-    { sql: 'DELETE FROM pushSubscriptions WHERE guestId=?', args: [id] },
-    { sql: 'DELETE FROM sessions WHERE guestId=?', args: [id] },
-    { sql: 'DELETE FROM guestLogins WHERE guestId=?', args: [id] },
-    ...(codes ? [
-      { sql: 'DELETE FROM smsChallenges WHERE guestId=?', args: [id] },
-      { sql: 'DELETE FROM smsRegistrations WHERE guestId=?', args: [id] },
-    ] : []),
-    { sql: 'DELETE FROM stays WHERE guestId=?', args: [id] },
-    ...(history.total ? [
-      { sql: "UPDATE guests SET name='Deleted guest',room='',codeHash=NULL,active=0,listed=0 WHERE id=?", args: [id] },
-      { sql: 'INSERT INTO deletedGuests(guestId) VALUES(?)', args: [id] },
-    ] : [{ sql: 'DELETE FROM guests WHERE id=?', args: [id] }]),
-  ])
+  const changes = [
+    `DELETE FROM pushDeliveries WHERE state='pending' AND subscriptionId IN
+      (SELECT id FROM pushSubscriptions WHERE guestId ${selected})`,
+    `DELETE FROM pushSubscriptions WHERE guestId ${selected}`,
+    `DELETE FROM sessions WHERE guestId ${selected}`,
+    `DELETE FROM guestLogins WHERE guestId ${selected}`,
+  ]
+  if (reset) {
+    requireValue(rows.every(g => g.active && g.mobile),
+      'Only active guests with a mobile number can reset their password.', 409)
+  } else {
+    const pending = await row(tx, `SELECT 1 FROM guests g WHERE g.id ${selected} AND (
+      EXISTS (SELECT 1 FROM orders WHERE guestId=g.id AND status NOT IN ('Delivered','Cancelled')) OR
+      EXISTS (SELECT 1 FROM stayRequests WHERE guestId=g.id AND status NOT IN ('Completed','Cancelled'))
+    ) LIMIT 1`, ...ids)
+    requireValue(!pending, 'Complete or cancel open orders and requests before deleting guests.', 409)
+    // The local code-sign-in tables can remain after switching back to passwords.
+    const codes = await row(tx, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='smsChallenges'")
+    if (codes) changes.push(
+      `DELETE FROM smsChallenges WHERE guestId ${selected}`,
+      `DELETE FROM smsRegistrations WHERE guestId ${selected}`,
+    )
+    // Retain only the stripped guest references required by closed tickets.
+    changes.push(
+      `DELETE FROM stays WHERE guestId ${selected}`,
+      `INSERT INTO deletedGuests(guestId) SELECT g.id FROM guests g WHERE g.id ${selected} AND (
+        EXISTS (SELECT 1 FROM orders WHERE guestId=g.id) OR
+        EXISTS (SELECT 1 FROM stayRequests WHERE guestId=g.id)
+      )`,
+      `DELETE FROM guests WHERE id ${selected} AND id NOT IN (SELECT guestId FROM deletedGuests)`,
+      `UPDATE guests SET name='Deleted guest',room='',codeHash=NULL,active=0,listed=0 WHERE id ${selected}`,
+    )
+  }
+  await tx.batch(changes.map(sql => ({ sql, args: ids })))
 }
 
 async function saveGuest(tx, data, team) {

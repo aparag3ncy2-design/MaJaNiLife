@@ -50,6 +50,15 @@ Only a full administrator can delete a guest. In **Guests**, search for the name
 
 Deletion permanently removes the profile, password, room assignment and notification subscriptions. It signs the guest out on every device and removes their name from roommates’ **Shared with** lists. Completed and cancelled orders and requests stay on file, including information on past receipts. The phone number can register again with a new account. To keep a number blocked, use **Revoke access**.
 
+### Manage several guests at once
+
+Full administrators can tick up to 500 accounts in **Guests**. Use **Select all** to select the current search results. In **Room assignments**, tick a room to select its occupants or tick individual names. Both views share one selection. Searching again keeps previous selections. **Clear** removes all ticks.
+
+Choose **Reset passwords** or **Delete**, review the names, rooms and numbers, tick the confirmation and confirm the count. **Cancel** keeps your selection. If a record changed or is ineligible, the whole action stops. You can deselect the flagged guests and review the smaller group.
+
+* **Reset passwords** signs active guests with mobile numbers out on every device. Rooms and history stay in place. Verify each guest first and have them sign back in immediately. The first person to enter the number can set its new password without phone verification.
+* **Delete** follows the permanent deletion rules above. Resolve open orders and requests first or deselect those guests.
+
 ## Local testing
 
 Run `npm run dev` and open the printed localhost URL. Local data lives in `.room-service/local.db`. The default preview provides one fictional guest login for Room 204. Enter `9000000204` and choose a test password. On later visits use that same password. This number is for localhost only. To test a shared room, add a second guest to Room 204 with a different fictional mobile number, then sign in from a separate browser profile.

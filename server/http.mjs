@@ -21,8 +21,8 @@ export function unavailable(res) {
 }
 
 // Vite passes through the Node request stream. Vercel can also supply a parsed body.
-async function jsonBody(req, upload, importing) {
-  const limit = upload ? MAX_BODY + MAX_PHOTO_URL_LENGTH : importing ? 320 * 1024 : MAX_BODY
+async function jsonBody(req, upload, guestBatch) {
+  const limit = upload ? MAX_BODY + MAX_PHOTO_URL_LENGTH : guestBatch ? 320 * 1024 : MAX_BODY
   if (Number(req.headers['content-length']) > limit)
     throw new ServiceError(413, 'Request too large.')
   let body
@@ -40,7 +40,7 @@ async function jsonBody(req, upload, importing) {
     }
     if (Buffer.isBuffer(body) || typeof body === 'string') body = JSON.parse(body.toString())
     if (body && typeof body === 'object' && !Array.isArray(body)) {
-      if (importing && !['importGuests', 'importRooms'].includes(body.action))
+      if (guestBatch && !['importGuests', 'importRooms', 'deleteGuests', 'resetGuestPasswords'].includes(body.action))
         throw new ServiceError(400, 'Choose a guest list.')
       if (upload && (body.action !== 'saveProduct' || typeof body.image !== 'string'))
         throw new ServiceError(400, 'Choose a product photo.')

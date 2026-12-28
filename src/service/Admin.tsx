@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
 import { Bag, BellRinging, CalendarDays, Car, CaretRight, MapIcon, ServiceBell, UsersThree, line } from '../icons'
 import { GuestExcel } from './GuestExcel'
+import { GuestActions, GuestCheck, GuestSelectAll, useGuestSelection } from './GuestBatch'
 import { OrderPhoneAlerts } from './OrderPhoneAlerts'
 import { guestIdentity as identity } from './guestImport.mjs'
 import { prepareProductPhoto } from './productPhoto'
@@ -1272,6 +1273,7 @@ function GuestForm({
 
 function Guests({ data, send, busy }: Props) {
   const limited = limitedDesk(data.team)
+  const selection = useGuestSelection(data.team === 'owner', busy)
   const channel = import.meta.env.DEV && data.otpPreview === 'whatsapp' ? 'WhatsApp' : 'SMS'
   const listHeading = useDeskListPosition()
   const [query, setQuery] = useState('')
@@ -1301,6 +1303,7 @@ function Guests({ data, send, busy }: Props) {
         send={send}
         close={() => setEdit(null)}
         onDeleted={() => {
+          if (edit !== 'new') selection?.toggle([edit], false)
           setEdit(null)
           setDeleted(true)
         }}
@@ -1345,38 +1348,43 @@ function Guests({ data, send, busy }: Props) {
           </small>
         )}
         <Contacts data={data} send={send} busy={busy} />
-        <GuestExcel data={data} send={send} busy={busy} edit={setEdit} />
+        <GuestExcel data={data} send={send} busy={busy} edit={setEdit} selection={selection} />
         {!data.smsUsage && data.guests.some((g) => g.active && !g.name) && (
           <small>Search by phone to add a new guest’s name and room.</small>
         )}
         <Search label="Find a guest or room" value={query} change={setQuery} />
       </div>
+      {selection && <GuestSelectAll selection={selection} guests={list} filtered={!!query.trim()} />}
       {!list.length && <Empty query={query} message="Add a guest or import an Excel guest list." />}
       {list.map((g) => (
-        <button className="desk-guest" key={g.id} disabled={busy} onClick={() => setEdit(g)}>
-          <span>
-            {g.name || g.stay?.mobile || 'Guest'}
-            <small>
-              {roomLabel(g.room)}
-              {data.smsUsage && g.active && !/^\+91[6-9]\d{9}$/.test(g.stay?.mobile ?? '') && ' · Needs +91 mobile'}
-              {g.name && g.stay?.mobile && ' · ' + g.stay.mobile}
-              {g.active && !g.stay?.mobile && ' · Needs mobile'}
-              {!!g.accessRequests?.length && ' · Device approval requested'}
-              {g.stay?.wing && ' · ' + g.stay.wing}
-            </small>
-            {g.stay?.rsvp && (
+        <div key={g.id} className={selection ? 'batch-guest' : undefined}>
+          {selection && <GuestCheck selection={selection} guests={[g]}
+            label={'Select ' + (g.name || g.stay?.mobile || 'guest') + ' · ' + roomLabel(g.room)} />}
+          <button className="desk-guest" disabled={busy} onClick={() => setEdit(g)}>
+            <span>
+              {g.name || g.stay?.mobile || 'Guest'}
               <small>
-                RSVP · {{ yes: 'Attending', no: 'Declined', maybe: 'Maybe' }[g.stay.rsvp]}
+                {roomLabel(g.room)}
+                {data.smsUsage && g.active && !/^\+91[6-9]\d{9}$/.test(g.stay?.mobile ?? '') && ' · Needs +91 mobile'}
+                {g.name && g.stay?.mobile && ' · ' + g.stay.mobile}
+                {g.active && !g.stay?.mobile && ' · Needs mobile'}
+                {!!g.accessRequests?.length && ' · Device approval requested'}
+                {g.stay?.wing && ' · ' + g.stay.wing}
               </small>
-            )}
-          </span>
-          {!g.active && (
-            <span className="desk-state" data-state="Revoked">
-              Revoked
+              {g.stay?.rsvp && (
+                <small>
+                  RSVP · {{ yes: 'Attending', no: 'Declined', maybe: 'Maybe' }[g.stay.rsvp]}
+                </small>
+              )}
             </span>
-          )}
-          <CaretRight size={17} aria-hidden />
-        </button>
+            {!g.active && (
+              <span className="desk-state" data-state="Revoked">
+                Revoked
+              </span>
+            )}
+            <CaretRight size={17} aria-hidden />
+          </button>
+        </div>
       ))}
       {deleted && <span className="desk-notice" role="status">Guest deleted</span>}
       {data.team === 'owner' && (
@@ -1388,6 +1396,7 @@ function Guests({ data, send, busy }: Props) {
           </p>
         </details>
       )}
+      {selection && <GuestActions selection={selection} visible={list} data={data} busy={busy} send={send} />}
     </>
   )
 }

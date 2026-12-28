@@ -37,12 +37,13 @@ class RequestError extends Error {
   }
 }
 
-const isGuestImport = (command?: Command) =>
-  command?.action === 'importGuests' || command?.action === 'importRooms'
+const isGuestBatch = (command?: Command) =>
+  command?.action === 'importGuests' || command?.action === 'importRooms' ||
+  command?.action === 'deleteGuests' || command?.action === 'resetGuestPasswords'
 
 async function request(signal: AbortSignal, tag: string, command?: Command, actor?: string) {
   const upload = command?.action === 'saveProduct' && command.image
-  const endpoint = upload ? '/api/service?image=1' : isGuestImport(command)
+  const endpoint = upload ? '/api/service?image=1' : isGuestBatch(command)
     ? '/api/service?guests=1' : '/api/service'
   const response = await fetch(endpoint, {
     cache: 'no-store',
@@ -108,7 +109,7 @@ export function useService() {
       const controller = new AbortController()
       active.current = controller
       const uploading = command?.action === 'saveProduct' && command.image
-      const timeout = setTimeout(() => controller.abort(), uploading || isGuestImport(command) ? 45000 : 15000)
+      const timeout = setTimeout(() => controller.abort(), uploading || isGuestBatch(command) ? 45000 : 15000)
       if (command) {
         revision.current = ''
         writing.current = true

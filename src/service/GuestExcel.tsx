@@ -6,12 +6,13 @@ import type { GuestColumns } from './guestWorkbook'
 import { roomLabel, type Guest } from './model'
 import { isRoomNumber, roomKey } from './room.mjs'
 import { RoommateEditor } from './RoommateEditor'
+import { GuestCheck, type GuestSelection } from './GuestBatch'
 import './guestExcel.css'
 
 const Sheet = line('M4 3h16v18H4ZM4 9h16M4 15h16M10 9v12')
 const Plus = line('M5 12h14M12 5v14')
 type Uploaded = Awaited<ReturnType<typeof import('./guestWorkbook').readGuestSheet>>
-type Props = DeskProps & { edit?: (guest: Guest) => void }
+type Props = DeskProps & { edit?: (guest: Guest) => void; selection?: GuestSelection }
 const labels = { add: 'New guest', assign: 'Fill blanks', match: 'Unchanged', error: 'Check row' }
 const fields = [
   ['name', 'Full name'],
@@ -58,7 +59,7 @@ function RoomEditor({ data, busy, send, guest, close }: DeskProps & { guest: Gue
   )
 }
 
-function RoomAssignments({ data, edit, busy, send }: Props) {
+function RoomAssignments({ data, edit, busy, send, selection }: Props) {
   const [query, setQuery] = useState('')
   const [selected, select] = useState<Guest>()
   const [addingTo, setAddingTo] = useState('')
@@ -107,17 +108,25 @@ function RoomAssignments({ data, edit, busy, send }: Props) {
         <div className="room-roster">
           {visible.map(([key, group]) => (
             <section key={key}>
-              <h4>{roomLabel(group[0].room)} <small>{group.length} {group.length === 1 ? 'guest' : 'guests'}</small></h4>
+              <h4>
+                {selection && <GuestCheck selection={selection} guests={group}
+                  label={'Select everyone in ' + roomLabel(group[0].room)} />}
+                {roomLabel(group[0].room)} <small>{group.length} {group.length === 1 ? 'guest' : 'guests'}</small>
+              </h4>
               {group.map(person => (
-                <button key={person.id} type="button" disabled={busy}
-                  onClick={() => {
-                    setNotice('')
-                    if (roomsOnly) select(person)
-                    else edit?.(person)
-                  }}
-                  aria-label={'Edit assignment for ' + person.name + ' · ' + roomLabel(person.room)}>
-                  {person.name}<CaretRight size={15} aria-hidden />
-                </button>
+                <div key={person.id} className={selection ? 'batch-person' : undefined}>
+                  {selection && <GuestCheck selection={selection} guests={[person]}
+                    label={'Select roommate ' + person.name + ' · ' + roomLabel(person.room)} />}
+                  <button type="button" disabled={busy}
+                    onClick={() => {
+                      setNotice('')
+                      if (roomsOnly) select(person)
+                      else edit?.(person)
+                    }}
+                    aria-label={'Edit assignment for ' + person.name + ' · ' + roomLabel(person.room)}>
+                    {person.name}<CaretRight size={15} aria-hidden />
+                  </button>
+                </div>
               ))}
               {key && (
                 <button type="button" className="room-add" disabled={busy}

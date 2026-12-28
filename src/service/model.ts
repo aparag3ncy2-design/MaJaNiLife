@@ -132,6 +132,7 @@ export type Command =
   | { action: 'removeCategory'; name: string; moveTo?: string }
   | { action: 'saveGuest'; id?: string; name: string; room: string; stay?: Stay }
   | { action: 'deleteGuest'; id: string; version: string }
+  | { action: 'deleteGuests' | 'resetGuestPasswords'; guests: { id: string; version: string }[] }
   | { action: 'setGuestRoom'; id: string; room: string; previous: string }
   | { action: 'requestAccess' }
   | { action: 'approveDevice' | 'signOutGuest' | 'resetGuestPassword' | 'restore' | 'revoke'; id: string }

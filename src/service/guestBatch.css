@@ -1,0 +1,167 @@
+.batch-all,
+.batch-guest,
+.batch-person,
+.batch-tick,
+.batch-ack,
+.batch-bar,
+.batch-bar > div,
+.batch-issues {
+  display: flex;
+  align-items: center;
+}
+.batch-tick {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  align-self: stretch;
+  cursor: pointer;
+}
+.desk :is(.batch-tick, .batch-ack) input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.batch-all {
+  color: var(--blue);
+  font-weight: 600;
+  margin: -6px 0 2px;
+}
+.batch-all .batch-tick {
+  width: auto;
+  padding-inline: 12px;
+  gap: 12px;
+  flex: 0 1 auto;
+}
+.batch-all small,
+.room-roster h4:has(.batch-tick) small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.batch-guest {
+  margin-bottom: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.batch-guest .desk-guest {
+  margin: 0;
+  padding-left: 6px;
+  border: none;
+}
+.batch-guest:has(input:checked) {
+  border-color: #9cb7df;
+  background: var(--soft);
+}
+.room-roster h4:has(.batch-tick) {
+  gap: 0;
+  padding: 4px 0;
+}
+.room-roster .batch-person button {
+  min-width: 0;
+}
+.room-roster :is(h4:has(.batch-tick), .batch-person) {
+  margin-inline-start: -10px;
+}
+.room-roster .batch-person:has(input:checked) {
+  background: var(--soft);
+  border-radius: 9px;
+}
+.batch-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  gap: 14px;
+  padding: 10px var(--inset) max(10px, env(safe-area-inset-bottom));
+  background: white;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px #102d5710;
+  margin-inline: calc(-1 * var(--inset));
+}
+.batch-bar > div {
+  gap: 8px;
+}
+.batch-bar > div:first-child {
+  flex: 1;
+  gap: 14px;
+}
+.batch-bar > div:first-child button {
+  color: var(--blue);
+  padding: 0 6px;
+}
+.batch-bar small {
+  display: inline;
+  color: var(--muted);
+  font-weight: 450;
+}
+.batch-bar .desk-confirm-guest {
+  padding-inline: 18px;
+}
+.desk-scroll:has(.batch-bar) {
+  padding-bottom: 0;
+  scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom));
+}
+@container (max-width: 710px) {
+  .batch-bar {
+    display: block;
+    padding-top: 0;
+  }
+  .batch-bar > div {
+    justify-content: space-between;
+  }
+  .batch-bar > div:last-child button {
+    flex: 1 0 auto;
+    padding-inline: 8px;
+  }
+  .desk-scroll:has(.batch-bar) {
+    scroll-padding-bottom: calc(115px + env(safe-area-inset-bottom));
+  }
+}
+.batch-review.desk-confirm-delete {
+  width: min(450px, 94vw);
+  max-height: 92dvh;
+  padding: clamp(14px, 4vw, 23px);
+}
+.batch-review ul {
+  list-style: none;
+  background: var(--soft);
+  border-radius: 12px;
+  max-height: min(28dvh, 260px);
+  overflow-y: auto;
+  margin-block: 14px;
+  padding: 0 13px;
+}
+.batch-review li {
+  display: grid;
+  padding-block: 8px;
+}
+.batch-review li + li {
+  border-top: 1px solid var(--line);
+}
+.batch-review li small {
+  color: var(--muted);
+  margin-top: 0;
+}
+.batch-review .batch-warning,
+.batch-issues {
+  color: #a32a25;
+  font-weight: 600;
+}
+.batch-issues {
+  justify-content: space-between;
+  margin-top: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.batch-ack {
+  min-height: 44px;
+  gap: 12px;
+  cursor: pointer;
+}
+.batch-review::backdrop {
+  background: #09204b66;
+}

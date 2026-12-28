@@ -87,12 +87,12 @@ function fixture(t, options) {
   const handler = createService({ db, adminSecret, ...options })
   const client = () => {
     let actor, cookie
-    const send = async (data, status = 200, headers) => {
+    const send = async (data, status = 200, headers, url) => {
       const response = await request(handler, data, {
         cookie,
         'x-service-actor': actor,
         ...headers,
-      })
+      }, undefined, url)
       assert.equal(response.status, status, JSON.stringify(response.body))
       if (response.cookie) cookie = response.cookie.split(';')[0]
       const body = response.body
@@ -102,6 +102,7 @@ function fixture(t, options) {
     }
     return {
       send,
+      batch: (data, status) => send(data, status, {}, '/api/service?guests=1'),
       login: (code, status) => send({ action: 'login', code }, status),
       staffLogin: (code = adminSecret) => send({ action: 'login', code, staff: true }),
       get cookie() {
@@ -485,6 +486,119 @@ test('delete guest blocks open work and keeps closed history separate from a new
   assert.deepEqual(fresh.orders, [])
   assert.deepEqual(fresh.requests, [])
   assert.notEqual((await staff.send()).guests[0].id, id)
+  assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
+})
+
+const selection = guests => guests.map(({ id, deleteVersion: version }) => ({ id, version }))
+const batchActions = ['deleteGuests', 'resetGuestPasswords']
+
+test('only a full admin may submit an explicit, unique, reviewed guest selection', async (t) => {
+  const staffCodes = { hospitality: [randomUUID()], eventOwner: [randomUUID()], delivery: [randomUUID()] }
+  const { client, staff, guest } = await setup(t, { staffCodes })
+  const before = (await staff.send()).guests
+  const [item] = selection(before)
+  const desks = []
+  for (const [code] of Object.values(staffCodes)) {
+    const desk = client()
+    await desk.staffLogin(code)
+    desks.push(desk)
+  }
+  for (const action of batchActions) {
+    const command = { action, guests: [item] }
+    await client().batch(command, 401)
+    for (const actor of [guest, ...desks]) await actor.batch(command, 403)
+    for (const guests of [undefined, [], [null], [item, item], [{ id: item.id }], [item.id]]) {
+      await staff.batch({ action, guests }, 400)
+    }
+    await staff.batch({ action, guests: [item, { ...item, id: randomUUID() }] }, 409)
+    await staff.batch({ action, guests: [{ ...item, version: 'stale' }] }, 409)
+  }
+  await staff.batch({ action: 'deleteGuest', ...item }, 400)
+  assert.deepEqual((await staff.send()).guests, before)
+  assert.equal((await guest.send()).role, 'guest')
+})
+
+test('500 selected accounts reset and delete together, leaving unselected guests and their sessions intact', async (t) => {
+  const { client, handler, staff, id, db } = await assignedRoom(t)
+  const keeper = client(), first = client(), secondDevice = client(), last = client()
+  await keeper.send(guestLogin)
+  const rows = Array.from({ length: 500 }, (_, i) => ({
+    row: i + 2, name: 'Test Guest ' + i, mobile: String(9000010000 + i), room: String(101 + Math.floor(i / 2)),
+  }))
+  const imported = await staff.batch({ action: 'importGuests', rows })
+  const headers = { cookie: staff.cookie }
+  const { etag } = await request(handler, undefined, headers)
+  assert.ok(etag)
+  const login = { ...guestLogin, mobile: rows[0].mobile }
+  await first.send(login)
+  const updated = await request(handler, undefined, { ...headers, 'if-none-match': etag })
+  assert.equal(updated.status, 200)
+  await secondDevice.send(login)
+  await last.send({ ...guestLogin, mobile: rows.at(-1).mobile })
+  const current = (await staff.send()).guests
+  const selected = list => selection(list.filter(g => g.id !== id))
+  assert.equal(selected(current).length, 500)
+  for (const action of batchActions) {
+    await staff.batch({ action, guests: selection(current) }, 400)
+    await staff.batch({ action, guests: selected(imported.guests) }, 409)
+  }
+  const reset = { action: 'resetGuestPasswords', guests: selected(current) }
+  await staff.send(reset, 413)
+  const identity = list => list.map(g => [g.id, g.name, g.room, g.stay.mobile])
+  assert.deepEqual(identity((await staff.batch(reset)).guests), identity(current))
+  for (const phone of [first, secondDevice, last]) assert.deepEqual(await phone.send(), { role: null })
+  assert.deepEqual((await db.execute('SELECT guestId FROM guestLogins')).rows.map(g => g.guestId), [id])
+  assert.equal((await first.send({ ...login, password: 'new' })).guest.room, rows[0].room)
+  await client().send(login, 401)
+  await staff.batch(reset, 409)
+  assert.equal((await first.send()).role, 'guest')
+  const remove = { action: 'deleteGuests', guests: selected((await staff.send()).guests) }
+  assert.deepEqual((await staff.batch(remove)).guests, current.filter(g => g.id === id))
+  await staff.batch(remove, 409)
+  assert.deepEqual(await first.send(), { role: null })
+  assert.equal((await keeper.send()).role, 'guest')
+  assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
+})
+
+test('an ineligible or changed account cancels the whole password reset', async (t) => {
+  const { staff, guest, client, id } = await setup(t)
+  const added = await staff.send({ action: 'saveGuest', name: 'Guest two', room: '42' })
+  const other = added.guests.find(g => g.id !== id)
+  const reset = list => staff.batch({ action: 'resetGuestPasswords', guests: selection(list) }, 409)
+  await reset(added.guests)
+  const updated = await staff.send({ action: 'saveStay', id: other.id, ...provision(otherLogin) })
+  await staff.send({ action: 'saveStay', id: other.id, stay: { wing: 'West' } })
+  await reset(updated.guests)
+  await staff.send({ action: 'revoke', id: other.id })
+  await reset((await staff.send()).guests)
+  assert.equal((await guest.send()).role, 'guest')
+  await client().send({ ...guestLogin, password: 'wrong' }, 401)
+})
+
+test('code-only sign-in rejects batch password resets', async (t) => {
+  const { staff } = await assignedRoom(t, { smsOtp: {} })
+  await staff.batch({ action: 'resetGuestPasswords', guests: selection((await staff.send()).guests) }, 409)
+})
+
+test('one open order or request blocks the entire deletion, then only closed history remains', async (t) => {
+  const { staff, guest, client, order, id, db } = await setup(t)
+  const other = client()
+  await other.send(otherLogin)
+  const guests = selection((await staff.send()).guests)
+  const remove = { action: 'deleteGuests', guests: [guests.find(g => g.id !== id), guests.find(g => g.id === id)] }
+  const { orderId } = await guest.send(order)
+  await staff.batch(remove, 409)
+  await guest.send({ action: 'status', id: orderId, status: 'Cancelled' })
+  const { requests: [ticket] } = await guest.send({ action: 'request', request: { kind: 'towels', note: '' } })
+  await staff.batch(remove, 409)
+  for (const phone of [guest, other]) assert.equal((await phone.send()).role, 'guest')
+  await staff.send({ action: 'updateRequest', id: ticket.id, status: 'Completed' })
+  const after = await staff.batch(remove)
+  assert.deepEqual(after.guests, [])
+  assert.equal(after.orders[0].id, orderId)
+  assert.equal(after.requests[0].id, ticket.id)
+  for (const phone of [guest, other]) assert.deepEqual(await phone.send(), { role: null })
+  assert.deepEqual((await db.execute('SELECT guestId FROM deletedGuests')).rows.map(g => g.guestId), [id])
   assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
 })
 

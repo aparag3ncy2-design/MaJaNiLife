@@ -30,7 +30,6 @@ async function createGuest(tx, mobile, ipHash, now) {
   await tx.batch([
     { sql: "INSERT INTO guests(id,name,room) VALUES(?,'','')", args: [id] },
     { sql: "INSERT INTO stays(guestId,mobile,profile) VALUES(?,?,'{}')", args: [id, mobile] },
-    'UPDATE serviceFeed SET revision=revision+1 WHERE id=1',
   ])
   return id
 }
@@ -78,10 +77,14 @@ export async function guestLogin(store, data, ipHash, token, previous) {
     if ((!guest && !record) || (unchanged && (guest.verifier === null || matches))) {
       const id = record?.id ?? await createGuest(tx, mobile, ipHash, now)
       if (!record?.verifier) {
-        await tx.execute({
-          sql: 'INSERT INTO guestLogins(guestId,salt,verifier) VALUES(?,?,?)',
-          args: [id, salt, key.toString('base64url')],
-        })
+        // First sign-in changes the admin review token even for existing guests.
+        await tx.batch([
+          {
+            sql: 'INSERT INTO guestLogins(guestId,salt,verifier) VALUES(?,?,?)',
+            args: [id, salt, key.toString('base64url')],
+          },
+          'UPDATE serviceFeed SET revision=revision+1 WHERE id=1',
+        ])
       }
       await tx.execute({ sql: 'DELETE FROM attempts WHERE ipHash=?', args: [account] })
       return store.startSession(tx, token, previous, id, undefined, { named: false })
