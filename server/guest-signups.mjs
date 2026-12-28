@@ -34,7 +34,7 @@ export async function importRooms(tx, rows) {
 // Work from one fresh snapshot. Concurrent desk changes cause the entire
 // validation to run again when the private database retries a write.
 export async function importGuests(tx, rows, team, saveGuest) {
-  const current = await tx.execute(`SELECT g.id,g.name,g.room,g.active,s.mobile FROM guests g
+  const current = await tx.execute(`SELECT g.id,g.name,g.room,g.active,s.mobile FROM guestDirectory g
     LEFT JOIN stays s ON s.guestId=g.id`)
   const guests = current.rows.map(g => ({ ...g, stay: { mobile: g.mobile } }))
   const plan = planGuestImport(rows, guests)

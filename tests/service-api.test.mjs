@@ -404,6 +404,90 @@ test('only hospitality and owner can reset a password and sign out all devices f
   assert.equal((await client().send(roommate)).guest.room, 'Suite 42')
 })
 
+const deleteGuest = ({ id, deleteVersion }) => ({ action: 'deleteGuest', id, version: deleteVersion })
+
+test('only a full admin can delete a reviewed guest and sign out their devices without affecting roommates', async (t) => {
+  const staffCodes = { hospitality: [randomUUID()], eventOwner: [randomUUID()], delivery: [randomUUID()] }
+  const { client, staff, id, db, addPhone } = await alertFixture(t, { staffCodes })
+  const guest = client(), roommate = client()
+  const profile = await approvedGuest(guest, staff)
+  assert.equal(profile.guest.deleteVersion, undefined)
+  const second = await addPhone()
+  await second.alerts()
+  await second.subscribe()
+  await staff.send({ action: 'saveGuest', name: 'Guest two', room: '42', ...provision(otherLogin) })
+  assert.deepEqual((await roommate.send(otherLogin)).sharedWith, ['Guest one'])
+  const version = async () => deleteGuest((await staff.send()).guests.find(g => g.id === id))
+  const reviewed = await version()
+  assert.ok(reviewed.version)
+  await guest.send(reviewed, 403)
+  await client().send(reviewed, 401)
+  for (const [code] of Object.values(staffCodes)) {
+    const desk = client()
+    const snapshot = await desk.staffLogin(code)
+    assert.ok(snapshot.guests.every(g => !g.deleteVersion))
+    await desk.send(reviewed, 403)
+  }
+  await staff.send({ action: 'saveStay', id, stay: { arrival: { time: '4 PM' } } })
+  await staff.send(reviewed, 409)
+  await staff.send({ action: 'deleteGuest', id }, 409)
+  assert.equal((await guest.send()).role, 'guest')
+  const current = await version()
+  const after = await staff.send(current)
+  assert.deepEqual(after.guests.map(g => g.name), ['Guest two'])
+  assert.equal(after.pushSubscribers, 0)
+  for (const phone of [guest, second.phone]) assert.deepEqual(await phone.send(), { role: null })
+  assert.deepEqual((await roommate.send()).sharedWith, [])
+  for (const table of ['stays', 'guestLogins', 'sessions']) {
+    assert.equal((await db.execute({ sql: `SELECT 1 FROM ${table} WHERE guestId=?`, args: [id] })).rows.length, 0)
+  }
+  await staff.send(current, 404)
+})
+
+test('delete guest accepts phone-only and revoked accounts and frees the number for a new account', async (t) => {
+  const { client } = fixture(t)
+  const staff = client()
+  await staff.staffLogin()
+  await client().send(guestLogin)
+  const [pending] = (await staff.send()).guests
+  assert.equal(pending.name, '')
+  assert.deepEqual((await staff.send(deleteGuest(pending))).guests, [])
+  await client().send({ ...guestLogin, password: 'new' })
+  const [fresh] = (await staff.send()).guests
+  assert.notEqual(fresh.id, pending.id)
+  const [revoked] = (await staff.send({ action: 'revoke', id: fresh.id })).guests
+  await staff.send(deleteGuest(fresh), 409)
+  assert.deepEqual((await staff.send(deleteGuest(revoked))).guests, [])
+  await staff.send({ action: 'restore', id: revoked.id }, 404)
+})
+
+test('delete guest blocks open work and keeps closed history separate from a new signup', async (t) => {
+  const { staff, guest, order, id, client, db } = await setup(t)
+  const { orderId } = await guest.send(order)
+  const remove = async (status) => staff.send(deleteGuest((await staff.send()).guests[0]), status)
+  await remove(409)
+  await guest.send({ action: 'status', id: orderId, status: 'Cancelled' })
+  const { requests: [ticket] } = await guest.send({ action: 'request', request: { kind: 'towels', note: '' } })
+  await remove(409)
+  await staff.send({ action: 'updateRequest', id: ticket.id, status: 'Completed' })
+  const after = await remove(200)
+  assert.deepEqual(after.guests, [])
+  assert.equal(after.orders[0].id, orderId)
+  assert.equal(after.orders[0].status, 'Cancelled')
+  assert.equal(after.requests[0].id, ticket.id)
+  assert.equal(after.requests[0].status, 'Completed')
+  await staff.send({ action: 'restore', id }, 404)
+  await staff.send({ action: 'saveGuest', id, name: 'Old guest', room: '42' }, 404)
+  await staff.send({ action: 'saveStay', id, stay: { mobile: guestLogin.mobile } }, 404)
+  const fresh = await client().send({ ...guestLogin, password: 'new account' })
+  assert.equal(fresh.guest.room, '')
+  assert.equal(fresh.guest.name, '')
+  assert.deepEqual(fresh.orders, [])
+  assert.deepEqual(fresh.requests, [])
+  assert.notEqual((await staff.send()).guests[0].id, id)
+  assert.deepEqual((await db.execute('PRAGMA foreign_key_check')).rows, [])
+})
+
 test('the server supplies the room with exact leading zeros, wing letters and suffixes', async (t) => {
   const { staff, client } = await assignedRoom(t)
   const phone = client()

@@ -42,6 +42,7 @@ export type Guest = {
   listed: boolean
   active: boolean
   stay?: Stay
+  deleteVersion?: string
   accessRequests?: { id: string; createdAt: number }[]
 }
 export const stages = ['Placed', 'Preparing', 'On the way', 'Delivered'] as const
@@ -130,6 +131,7 @@ export type Command =
   | { action: 'updateCategory'; name: string; nextName: string; position: number; previous: string[] }
   | { action: 'removeCategory'; name: string; moveTo?: string }
   | { action: 'saveGuest'; id?: string; name: string; room: string; stay?: Stay }
+  | { action: 'deleteGuest'; id: string; version: string }
   | { action: 'setGuestRoom'; id: string; room: string; previous: string }
   | { action: 'requestAccess' }
   | { action: 'approveDevice' | 'signOutGuest' | 'resetGuestPassword' | 'restore' | 'revoke'; id: string }

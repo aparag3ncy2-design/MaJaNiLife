@@ -968,7 +968,7 @@ function Products({ data, send, busy }: Props) {
           )}
         </div>
       ))}
-      {notice && <span className="desk-product-notice" role="status">{notice}</span>}
+      {notice && <span className="desk-notice" role="status">{notice}</span>}
     </>
   )
 }
@@ -993,21 +993,81 @@ function editableGuest({ name, room, active, stay = {} }: Guest) {
   return JSON.stringify({ name, room, active, mobile, family, side, intro, wing, roomPlaceId, checkout, wifi })
 }
 
+function DeleteGuest({ guest, data, send, busy, done }: Props & { guest: Guest; done: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const { id, deleteVersion: version } = guest
+  if (data.team !== 'owner' || !version) return null
+  const stale = data.guests.find(g => g.id === id)?.deleteVersion !== version
+  const hasOrders = data.orders.some(o => o.guestId === id && active(o))
+  const hasRequests = data.requests?.some(r => r.guestId === id && requestActive(r))
+  const blocked = stale
+    ? 'Guest details changed. Reopen this guest to review the latest details.'
+    : hasOrders || hasRequests
+      ? 'Complete or cancel this guest’s open orders and requests before deleting.'
+      : ''
+  async function remove() {
+    if (busy || blocked || !version) return
+    dialog.current?.close()
+    const result = await send({ action: 'deleteGuest', id, version })
+    if (result?.role === 'admin') done()
+  }
+  return (
+    <>
+      <button className="desk-delete-guest" type="button" disabled={busy} onClick={() => dialog.current?.showModal()}>
+        <Trash size={18} aria-hidden />
+        Delete guest
+      </button>
+      <dialog
+        ref={dialog}
+        className="desk-confirm-delete"
+        aria-labelledby="delete-guest-title"
+        aria-describedby="delete-guest-details delete-guest-warning"
+      >
+        <h3 id="delete-guest-title">Delete guest?</h3>
+        <div className="desk-delete-identity" id="delete-guest-details">
+          <strong>{guest.name || guest.stay?.mobile || 'Guest'}</strong>
+          <span>{[roomLabel(guest.room), guest.name && guest.stay?.mobile].filter(Boolean).join(' · ')}</span>
+        </div>
+        <div id="delete-guest-warning">
+          {blocked ? <p role="alert">{blocked}</p> : (
+            <>
+              <p>This permanently deletes the guest’s profile and room assignment and signs them out on all devices.</p>
+              <p>Past orders and requests stay on file. {guest.stay?.mobile && 'This number can sign up again as a new guest.'}</p>
+            </>
+          )}
+        </div>
+        <div className="desk-actions">
+          <button type="button" className="desk-light" onClick={() => dialog.current?.close()}>
+            {blocked ? 'Go back' : 'Keep guest'}
+          </button>
+          {!blocked && (
+            <button type="button" className="desk-confirm-guest" disabled={busy} onClick={remove}>
+              Confirm delete
+            </button>
+          )}
+        </div>
+      </dialog>
+    </>
+  )
+}
+
 function GuestForm({
   guest,
-  guests,
+  data,
   channel,
   duplicates,
   send,
   busy,
   close,
-}: Pick<Props, 'send' | 'busy'> & {
+  onDeleted,
+}: Props & {
   guest?: Guest
-  guests: Guest[]
   channel?: string
   duplicates: Map<string, string[]>
   close: () => void
+  onDeleted: () => void
 }) {
+  const { guests } = data
   const [name, setName] = useState(guest?.name ?? '')
   const [room, setRoom] = useState(guest?.room ?? '')
   const assigned = room.trim().replace(/\s+/g, ' ')
@@ -1201,6 +1261,7 @@ function GuestForm({
                   </button>
                 )}
               </div>
+              <DeleteGuest guest={guest} data={data} send={send} busy={busy} done={onDeleted} />
             </>
           )}
         </div>
@@ -1215,6 +1276,12 @@ function Guests({ data, send, busy }: Props) {
   const listHeading = useDeskListPosition()
   const [query, setQuery] = useState('')
   const [edit, setEdit] = useState<Guest | 'new' | null>(null)
+  const [deleted, setDeleted] = useState(false)
+  useEffect(() => {
+    if (!deleted) return
+    const timer = setTimeout(() => setDeleted(false), 2600)
+    return () => clearTimeout(timer)
+  }, [deleted])
   const duplicates = new Map<string, string[]>()
   for (const g of data.guests) {
     if (!g.active || !g.room) continue
@@ -1227,12 +1294,16 @@ function Guests({ data, send, busy }: Props) {
     return (
       <GuestForm
         guest={edit === 'new' ? undefined : edit}
-        guests={data.guests}
+        data={data}
         channel={data.smsUsage ? channel : undefined}
         duplicates={duplicates}
         busy={busy}
         send={send}
         close={() => setEdit(null)}
+        onDeleted={() => {
+          setEdit(null)
+          setDeleted(true)
+        }}
       />
     )
   const phone = guestMobile(query)
@@ -1307,6 +1378,7 @@ function Guests({ data, send, busy }: Props) {
           <CaretRight size={17} aria-hidden />
         </button>
       ))}
+      {deleted && <span className="desk-notice" role="status">Guest deleted</span>}
       {data.team === 'owner' && (
         <details className="desk-fold">
           <summary>Staff access</summary>

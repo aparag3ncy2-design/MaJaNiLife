@@ -139,6 +139,11 @@ const schema = [
     id TEXT PRIMARY KEY, name TEXT NOT NULL, room TEXT NOT NULL,
     codeHash TEXT UNIQUE, active INTEGER NOT NULL DEFAULT 1, listed INTEGER NOT NULL DEFAULT 0
   )`,
+  // Closed tickets have non-null guest references. Their stripped records
+  // must never be offered as editable or restorable guest accounts.
+  'CREATE TABLE IF NOT EXISTS deletedGuests (guestId TEXT PRIMARY KEY NOT NULL REFERENCES guests(id))',
+  `CREATE VIEW IF NOT EXISTS guestDirectory AS
+    SELECT * FROM guests WHERE id NOT IN (SELECT guestId FROM deletedGuests)`,
   // Separate from retired, staff-issued passwords which may still be present
   // in older stores and were not bound to the current phone number.
   `CREATE TABLE IF NOT EXISTS guestLogins (
@@ -282,6 +287,12 @@ const schema = [
 const photos = [...menuOrder.keys(), 'chai', 'towels', 'none']
 const stages = ['Placed', 'Preparing', 'On the way', 'Delivered']
 const digest = (value) => createHash('sha256').update(value).digest()
+
+// Confirm the same account and stay the admin reviewed, without posting
+// contact or transfer details back to the server to perform a deletion.
+function deleteVersion({ id, name, room, active, listed, mobile, profile }) {
+  return digest(JSON.stringify([id, name, room, active, listed, mobile, profile])).toString('base64url')
+}
 
 async function checkGuestIdentity(tx, { id, room, name }) {
   if (!room) return
@@ -490,7 +501,7 @@ export class RoomService {
         query(`SELECT c.name FROM me CROSS JOIN martCategories c
           WHERE me.team IN ('owner','mart','delivery','eventOwner') ORDER BY c.position`),
         query(`SELECT g.id,g.name,g.room,g.listed,g.active,st.profile,st.mobile
-        FROM me CROSS JOIN guests g LEFT JOIN stays st ON st.guestId=g.id
+        FROM me CROSS JOIN guestDirectory g LEFT JOIN stays st ON st.guestId=g.id
         WHERE me.team IN ('owner','hospitality')
           OR (me.team IN ('transport','delivery','eventOwner') AND g.active=1 AND g.name<>'')
         ORDER BY g.name COLLATE NOCASE`),
@@ -574,6 +585,7 @@ export class RoomService {
           ...(canTestPush(actor) && { canTestPush: true }),
           guests: directory.rows.map((g) => {
             const data = guestData(g, actor.team)
+            if (actor.team === 'owner') data.deleteVersion = deleteVersion(g)
             const devices = requestsByGuest.get(g.id)
             if (devices)
               data.accessRequests = devices.map(({ deviceId, createdAt }) => ({ id: deviceId, createdAt }))
@@ -825,6 +837,10 @@ export class RoomService {
         assertAccess(me, 'hospitality')
         return importGuests(tx, data.rows, me.team, saveGuest)
       }
+      if (data.action === 'deleteGuest') {
+        assertAccess(me)
+        return deleteGuest(tx, data)
+      }
       if (['saveGuest', 'restore', 'revoke', 'signOutGuest', 'resetGuestPassword'].includes(data.action)) {
         assertAccess(me, 'hospitality')
         if (this.smsOtp?.limit && data.action === 'signOutGuest') {
@@ -1011,6 +1027,40 @@ async function editProduct(tx, data, upload) {
   }
 }
 
+async function deleteGuest(tx, data) {
+  const id = text(data.id, 64)
+  const guest = await row(tx, `SELECT g.id,g.name,g.room,g.active,g.listed,s.mobile,s.profile
+    FROM guestDirectory g LEFT JOIN stays s ON s.guestId=g.id WHERE g.id=?`, id)
+  requireValue(guest, 'Guest not found.', 404)
+  requireValue(data.version === deleteVersion(guest),
+    'Guest details changed. Reopen the guest before deleting.', 409)
+  const history = await row(tx, `SELECT COUNT(*) AS total, MAX(open) AS pending FROM (
+    SELECT status NOT IN ('Delivered','Cancelled') AS open FROM orders WHERE guestId=?
+    UNION ALL
+    SELECT status NOT IN ('Completed','Cancelled') FROM stayRequests WHERE guestId=?
+  )`, id, id)
+  requireValue(!history.pending, 'Complete or cancel open orders and requests before deleting this guest.', 409)
+
+  // The local code-sign-in tables may still exist after switching back to passwords.
+  const codes = await row(tx, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='smsChallenges'")
+  await tx.batch([
+    { sql: `DELETE FROM pushDeliveries WHERE state='pending' AND subscriptionId IN
+        (SELECT id FROM pushSubscriptions WHERE guestId=?)`, args: [id] },
+    { sql: 'DELETE FROM pushSubscriptions WHERE guestId=?', args: [id] },
+    { sql: 'DELETE FROM sessions WHERE guestId=?', args: [id] },
+    { sql: 'DELETE FROM guestLogins WHERE guestId=?', args: [id] },
+    ...(codes ? [
+      { sql: 'DELETE FROM smsChallenges WHERE guestId=?', args: [id] },
+      { sql: 'DELETE FROM smsRegistrations WHERE guestId=?', args: [id] },
+    ] : []),
+    { sql: 'DELETE FROM stays WHERE guestId=?', args: [id] },
+    ...(history.total ? [
+      { sql: "UPDATE guests SET name='Deleted guest',room='',codeHash=NULL,active=0,listed=0 WHERE id=?", args: [id] },
+      { sql: 'INSERT INTO deletedGuests(guestId) VALUES(?)', args: [id] },
+    ] : [{ sql: 'DELETE FROM guests WHERE id=?', args: [id] }]),
+  ])
+}
+
 async function saveGuest(tx, data, team) {
   if (data.action === 'saveGuest') {
     requireValue(data.password === undefined, 'Guests choose their own password at sign-in.')
@@ -1039,7 +1089,7 @@ async function saveGuest(tx, data, team) {
       if (data.stay !== undefined) await patchStay(tx, id, data.stay, team)
       return id
     }
-    const guest = await row(tx, 'SELECT room,name,active FROM guests WHERE id=?', id)
+    const guest = await row(tx, 'SELECT room,name,active FROM guestDirectory WHERE id=?', id)
     requireValue(guest, 'Guest not found.', 404)
     if (guest.active) await checkGuestIdentity(tx, { id, room, name })
     if (room !== guest.room) {
@@ -1065,11 +1115,9 @@ async function saveGuest(tx, data, team) {
     return id
   }
   const id = text(data.id, 64)
-  if (data.action === 'restore') {
-    const guest = await row(tx, 'SELECT id,room,name FROM guests WHERE id=?', id)
-    requireValue(guest, 'Guest not found.', 404)
-    await checkGuestIdentity(tx, guest)
-  }
+  const guest = await row(tx, 'SELECT id,room,name FROM guestDirectory WHERE id=?', id)
+  requireValue(guest, 'Guest not found.', 404)
+  if (data.action === 'restore') await checkGuestIdentity(tx, guest)
   await tx.execute({ sql: 'DELETE FROM pushSubscriptions WHERE guestId=?', args: [id] })
   if (data.action === 'resetGuestPassword') {
     await tx.execute({ sql: 'DELETE FROM guestLogins WHERE guestId=?', args: [id] })

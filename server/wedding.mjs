@@ -218,7 +218,7 @@ export async function patchStay(tx, id, stay, team) {
   record(stay)
   const current = await row(
     tx,
-    `SELECT s.profile, s.mobile FROM guests g
+    `SELECT s.profile, s.mobile FROM guestDirectory g
     LEFT JOIN stays s ON s.guestId=g.id WHERE g.id=?`,
     id,
   )

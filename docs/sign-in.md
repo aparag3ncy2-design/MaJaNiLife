@@ -44,6 +44,12 @@ Personal transfers, Wi-Fi and previous activity require an in-person identity ch
 
 Use **Sign out devices** to end all sessions. Replacing an existing name, changing an assigned room or changing the mobile number signs the guest out on all devices. A room change keeps the password. Changing the mobile number clears the password for the new number. Resolve open orders before moving a guest. Revoke access at checkout and create a new guest profile for the next occupant. Use **Restore access** to reactivate a revoked profile.
 
+### Delete a guest
+
+Only a full administrator can delete a guest. In **Guests**, search for the name or phone number and open the record. Under **Guest access** or **Access revoked**, select **Delete guest**. Check the name, number and room, then choose **Confirm delete**. Choose **Keep guest** to cancel. Complete or cancel any open orders and requests first.
+
+Deletion permanently removes the profile, password, room assignment and notification subscriptions. It signs the guest out on every device and removes their name from roommates’ **Shared with** lists. Completed and cancelled orders and requests stay on file, including information on past receipts. The phone number can register again with a new account. To keep a number blocked, use **Revoke access**.
+
 ## Local testing
 
 Run `npm run dev` and open the printed localhost URL. Local data lives in `.room-service/local.db`. The default preview provides one fictional guest login for Room 204. Enter `9000000204` and choose a test password. On later visits use that same password. This number is for localhost only. To test a shared room, add a second guest to Room 204 with a different fictional mobile number, then sign in from a separate browser profile.

@@ -619,7 +619,7 @@ dialog.rs:has(.desk) {
   color: var(--muted);
   margin-top: 9px;
 }
-.desk-product-notice {
+.desk-notice {
   position: absolute;
   z-index: 2;
   left: 50%;
@@ -723,6 +723,32 @@ dialog.rs:has(.desk) {
   border-top: 1px solid var(--line);
   padding-top: 12px;
   margin-top: 12px;
+}
+.desk-delete-guest {
+  width: 100%;
+  margin-top: 12px;
+  color: #a32a25;
+  background: white;
+  border: 1px solid #efcbc9;
+  border-radius: 10px;
+  gap: 7px;
+}
+.desk-delete-identity {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  margin-block: 14px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.desk-delete-identity span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.desk-confirm-guest {
+  border-radius: 10px;
+  color: white;
+  background: #ad2824;
 }
 .desk h3:focus {
   outline: none;

@@ -19,7 +19,8 @@ const fixtures = [
     ['guest-204', 'Anaya Mehta', codes.guest, 0],
     ['guest-307', 'Kabir Rao', 'Suite 307', 1],
   ].map(([id, name, room, listed]) => ({
-    sql: 'INSERT OR IGNORE INTO guests(id,name,room,listed) VALUES(?,?,?,?)',
+    sql: `INSERT OR IGNORE INTO guests(id,name,room,listed)
+      SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM serviceMigrations WHERE name='demo-guests')`,
     args: [id, name, room, listed],
   })),
   ...[
@@ -34,9 +35,11 @@ const fixtures = [
       { wing: 'Main wing', roomPlaceId: 'rooms', family: 'Rao', side: 'groom', shareRoom: true },
     ],
   ].map(([id, phone, profile]) => ({
-    sql: 'INSERT OR IGNORE INTO stays(guestId,mobile,profile) VALUES(?,?,?)',
+    sql: `INSERT OR IGNORE INTO stays(guestId,mobile,profile)
+      SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM serviceMigrations WHERE name='demo-guests')`,
     args: [id, phone, JSON.stringify(profile)],
   })),
+  "INSERT OR IGNORE INTO serviceMigrations VALUES ('demo-guests')",
   ...[
     ['chai', 'Masala Chai', 'Chai before the dance floor.', 'Drinks'],
     ['water', 'Drinking Water', 'Sealed bottle · 1 litre', 'Drinks'],
