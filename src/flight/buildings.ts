@@ -20,7 +20,7 @@ import { cottagePassages } from './cottagePassages'
 import { passages as passagePlans } from './passagePlan'
 import {
   columnInset, columnStations, doorStation, spaCanopy, spaCanopyHeight,
-  spaGarden, spaOrigin, spaRoof, spaRoofHeight, spaWater,
+  spaGarden, spaOrigin, spaRoof, spaRoofHeight, spaRoofMarks, spaSeam,
 } from './pavilion'
 import {
   gardenLevel, lawnDrop, lawnRadius, roundGarden, terrace, terraceFront,
@@ -2116,22 +2116,13 @@ export function makeBuildings(night: boolean): T.Group {
     }),
   )
 
-  // The entrance is at pool level, but the white scalloped roof projects
-  // above the cottage walk. The canopy sweeps around the water on its own arc.
+  // The spa faces the lower walk. Its canopy curls around a single green
+  // return extending to the bend below the cottage road.
   site(...spaOrigin, 0, () => {
-    // The printed plan shows water within the tapered return. Keep its
-    // outline distinct from the surrounding darker green in the aerial.
     const garden = outline(spaGarden, spaOrigin)
-    surface(garden.slab(), 0.034, '#597245', 'turf')
-    surface(garden.strip(-0.04, 0.071, 0.18), 0, '#b0a68b', 'stone')
-    surface(garden.strip(0.071, 0.071, 0.18, 0), 0, '#ede2c8')
-    const spaBasin = outline(spaWater, spaOrigin)
-    // The basin fan winds in the opposite direction to the wall strips.
-    const rim = spaBasin.perimeter().reverse()
-    surface(basin(rim, [-3.9, 8.6], 0), 0.09, '#acd770', 'water')
-    surface(spaBasin.strip(-0.05, 0.16, 0.21), 0, roof, 'stone')
-    surface(spaBasin.strip(0.16, 0.16, 0.21, 0), 0, cream, 'paving')
-    surface(spaBasin.strip(0.16, 0.06), 0, cobalt)
+    surface(garden.slab(), 0.034, '#617f4e', 'turf')
+    surface(garden.strip(-0.04, 0.071, 0.14), 0, '#b0a68b', 'stone')
+    surface(garden.strip(0.071, 0.071, 0.14, 0), 0, '#ede2c8')
 
     const pavilion = outline(spaRoof, spaOrigin)
     const canopy = outline(spaCanopy, spaOrigin)
@@ -2142,14 +2133,17 @@ export function makeBuildings(night: boolean): T.Group {
     shadow(0, 0, 24, 35, 0.036)
     surface(pavilion.strip(-0.1, top), 0, '#ffffff')
     surface(pavilion.strip(0, 0.34, 0.06), 0, roof, 'stone')
-    surface(pavilion.slab(), top - 0.17, '#fbfaf7')
+    surface(pavilion.slab(), top - 0.17, '#fffef6')
+    for (const [u, v] of spaRoofMarks)
+      box((u - spaOrigin[0]) * metre, top - 0.172, (v - spaOrigin[1]) * metre,
+        0.34, 0.036, 0.34, '#726f66', 'metal')
     curvedShadow(pavilion, top - 0.15, 0.22)
     surface(pavilion.strip(top, top, 0.055, -0.22), 0)
     surface(pavilion.strip(top - 0.09, top, 0.055), 0)
     surface(pavilion.strip(top, top - 0.17, -0.22), 0)
 
     // Two tall windows face the pool and a smaller one turns towards Block A.
-    for (const [t, width, height] of [[1, 0.56, 1.7], [1.33, 0.56, 1.7], [3.67, 0.43, 1.1]]) {
+    for (const [t, width, height] of [[1.5, 0.56, 1.7], [1.83, 0.56, 1.7], [4.5, 0.43, 1.1]]) {
       const { x, z, yaw } = pavilion.station(t)
       const y = (eave + top) / 2
       frame(x, z, yaw, () => {
@@ -2163,8 +2157,8 @@ export function makeBuildings(night: boolean): T.Group {
     // Set narrow glazing spans into the rounded wall. Keep the doorway
     // level, and omit the bay entirely where the wall faces the terrace.
     for (const [t, width] of [
-      [0.83, 1.92], [doorStation, 2.64], [2.17, 1.68], [2.83, 1.45],
-      [3.67, 1.54], [4.5, 1.33], [6.67, 1.52], [7.5, 1.29], [9.5, 1.04],
+      [1, 1.92], [doorStation, 2.64], [3.67, 1.68], [4.5, 1.45],
+      [5.33, 1.26], [7.67, 1.33], [9.17, 1.06], [12, 1.29], [13, 1.04],
     ]) {
       const { x, z, yaw } = pavilion.station(t)
       const door = t === doorStation
@@ -2197,21 +2191,10 @@ export function makeBuildings(night: boolean): T.Group {
     surface(canopy.strip(soffitHeight, eave), 0, '#b57f61')
     surface(canopy.strip(soffitHeight + 0.04, soffitHeight + 0.09, 0.025), 0, '#8a513c', 'metal')
     surface(canopy.strip(eave - 0.055, eave + 0.01, 0.036), 0, '#e6c1a1')
-    // Split the lid at the return between the two red sweeps. Shared edges
-    // keep the white taper flush with the canopy at every zoom level.
-    const edge = canopy.perimeter()
-    const tip = 6 * canopy.steps
-    const split = (start: number, a: Point, b: Point) => new T.CubicBezierCurve(
-      new T.Vector2(...edge[start]), new T.Vector2(...a),
-      new T.Vector2(...b), new T.Vector2(...edge[tip]),
-    ).getPoints(18).slice(1, -1).map(({ x, y }): Point => [x, y])
-    const north = 14 * canopy.steps, south = 15 * canopy.steps
-    const poolEdge = split(south, [3.8, 1.65], [7, 6.3])
-    const wingEdge = split(north, [4.6, 0.8], [7.9, 4.4])
-    const terracotta = '#d5a481'
-    surface(flagstones([...edge.slice(south), ...edge.slice(0, tip + 1), ...poolEdge.slice().reverse()]), eave, terracotta)
-    surface(flagstones([...edge.slice(tip, north + 1), ...wingEdge]), eave, terracotta)
-    surface(flagstones([...edge.slice(north, south + 1), ...poolEdge, edge[tip], ...wingEdge.slice().reverse()]), eave)
+    surface(canopy.slab(), eave, '#d7a582')
+    const joint = new T.CatmullRomCurve3(spaSeam.map(([u, v]) =>
+      new T.Vector3((u - spaOrigin[0]) * metre, 0, (v - spaOrigin[1]) * metre)))
+    surface(ribbon(joint.getPoints(40).map(({ x, z }) => [x, z]), 0.23, eave - 0.01, eave + 0.02), 0, '#ffefd3')
     for (const t of columnStations) {
       const { x, z, yaw } = canopy.station(t)
       frame(x, z, yaw, () => {

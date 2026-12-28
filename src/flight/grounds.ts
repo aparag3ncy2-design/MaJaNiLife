@@ -4,7 +4,7 @@ import { canopyGeometry } from './valley'
 import { fountainSpray } from './fountains'
 import { poolFloor, type WaterFactory } from './pool'
 import { poolLayout, poolRim, poolSteps } from './poolLayout'
-import { spaCanopy, spaGarden, spaRoof, spaWater } from './pavilion'
+import { spaCanopy, spaGarden, spaRoof } from './pavilion'
 import { gardenHeight, roomFountains, terrace as cottageTerrace, terraceFront } from './registration'
 import { resortTerrain } from './terrain'
 import { lawnSteps } from './lawnSteps'
@@ -1075,8 +1075,9 @@ export function makeGrounds(
   // End the verge at the covered entrance. The paving runs all the way
   // through the opening from the road, leaving no kerb across the path.
   const spaVerge = new Path2D(
-    'M603 1015Q607 977 614 956Q624 941 645 948C669 956 680 988 665 1019' +
-      'L640 1016L625 1004Z',
+    'M599 1021Q603 983 612 958C621 946 637 942 652 949' +
+      'C669 956 675 977 674 995C674 1013 661 1034 645 1048' +
+      'L643 1034Q668 999 646 975L624 987L610 1010Z',
   )
   line(c, spaVerge, 2.2, '#d4c9b4')
   paint(c, spaVerge, '#4d6437')

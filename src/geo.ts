@@ -157,7 +157,7 @@ export const nodes: Record<string, Point> = {
   // The spa forecourt runs along the foot of the terrace.
   terraceFoot: [638, 1055],
   spaCanopy: [641, 1037],
-  spa: [621.7, 1016.6],
+  spa: [619.3, 1015.2],
   cottageSouth: [558, 1086],
   deck: [481, 1131],
   westApproach: [455, 1137],

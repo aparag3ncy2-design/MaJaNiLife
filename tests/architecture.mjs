@@ -36,6 +36,9 @@ const views = {
   guestCourt: [562, 1165, 4, -152, 37, 104],
   northSurvey: [790, 542, 0, 0, 89.9, 193],
   spaTop: [630, 1007, 0, 0, 89.9, 48],
+  // Reproduce the satellite bearing with very little perspective distortion.
+  spaSurvey: [625, 1025, 0, -17.7, 89.999, 289, 9.5],
+  spaAerial: [624, 1017, 2, 22, 40, 36],
   spaEntry: [624, 1013, 0, 19, 12, 9.6],
   spaFront: [624, 1003, 2.5, 12, 18, 36],
   gateInside: [556, 235, 2.6, 61, 15, 28],
@@ -164,18 +167,29 @@ try {
         }
       }
     }
-    // Both sweeps of the canopy must be covered, leaving the basin open to the sky.
+    // The roof and both terracotta sweeps frame a single dry green return.
     const { spaRoofHeight, spaCanopyHeight } = await import('/src/flight/pavilion.ts')
     for (const [u, v, height, material] of [
       [620, 990, spaRoofHeight - 0.17, 'plaster'], [640, 1042, spaCanopyHeight, 'plaster'],
-      [607, 1055, 0.034, 'turf'],
-      [653, 1001, spaCanopyHeight, 'plaster'], [605, 1034, 0.09, 'water'],
+      [633, 962, spaRoofHeight - 0.17, 'plaster'], [653, 1001, spaCanopyHeight, 'plaster'],
+      [636.2, 1019.9, spaCanopyHeight + 0.02, 'plaster'],
+      [607, 1055, 0.034, 'turf'], [605, 1034, 0.034, 'turf'],
+      [599, 1046, 0.034, 'turf'], [614, 1036, 0.034, 'turf'], [594, 1064, 0.034, 'turf'],
     ]) {
       const [x, z] = world([u, v])
       ray.ray.origin.set(x, spaRoofHeight + 1, z)
       const hit = ray.intersectObject(group).find(({ object }) => !object.material.transparent)
       if (hit?.object.name !== 'Buildings • ' + material || Math.abs(hit.point.y - height) > 0.01)
         throw Error(`Unexpected spa surface at ${u}, ${v}: ${hit?.object.name} at ${hit?.point.y}`)
+    }
+    const [west, north] = world([592, 955]), [east, south] = world([670, 1068])
+    const vertex = new Vector3()
+    for (const mesh of group.children.filter(m => m.name === 'Buildings • water')) {
+      const pos = mesh.geometry.attributes.position
+      for (let i = 0; i < pos.count; i++) {
+        const { x, z } = vertex.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld)
+        if (west < x && x < east && north < z && z < south) throw Error('Unexpected water at Tamara Spa')
+      }
     }
     // Check every patio against the assembled water or dry tile surface.
     const [ox, oz] = world(cottageOrigin)
@@ -265,8 +279,9 @@ try {
       },
       () => params,
     )
-    window.shot = async (pose) => {
+    window.shot = async ({ fov, ...pose }) => {
       params.pose = pose
+      view.fov = fov
       for (let i = 0; i < 6; i++) {
         await new Promise(requestAnimationFrame)
         params.elapsed += 0.016
@@ -278,7 +293,7 @@ try {
   console.log(backend)
   let previous
   for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(views)) {
-    const [u, v, h, yaw, pitch, distance] = views[name]
+    const [u, v, h, yaw, pitch, distance, fov = 52] = views[name]
     const [x, z] = world([u, v])
     const dz = h / Math.tan((pitch * Math.PI) / 180)
     await page.evaluate((p) => window.shot(p), {
@@ -287,6 +302,7 @@ try {
       yaw,
       pitch,
       distance,
+      fov,
     })
     const frame = await page.screenshot({ path: dir + '/' + name + '.png' })
     assert.ok(!previous || !previous.equals(frame), 'Camera did not update')
