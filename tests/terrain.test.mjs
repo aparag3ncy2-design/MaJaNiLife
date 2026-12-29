@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Mesh, Raycaster, Vector3 } from 'three'
-import { landmarks, meterPerPixel, nodes } from '../src/geo.ts'
+import { landmarks, meterPerPixel, nodes, route } from '../src/geo.ts'
 import {
   gardenEdge, gardenLevel, groundHeight, terrace, terraceFront, terraceHeight, world,
 } from '../src/flight/registration.ts'
@@ -24,6 +24,23 @@ function sample(x, z) {
   assert.ok(Math.abs((1 - hit.uv.y) * H - (830 + z / meterPerPixel)) < 0.001)
   return hit.point.y
 }
+
+test('the gate and parking grades meet the actual drive mesh', () => {
+  assert.ok(ground.geometry.attributes.position.count < 65536)
+  for (const [start, stop] of [
+    ['gate', 'reception'], ['approach', 'parkingThree'], ['turn', 'parkingTwo'],
+    ['parkingBend', 'parkingOne'], ['gate', 'busParking'],
+  ]) {
+    const { path } = route(start, stop)
+    for (let i = 1; i < path.length; i++) {
+      for (let j = 0; j <= 8; j++) {
+        const [x, z] = world(between(path[i - 1], path[i], j / 8))
+        const gap = Math.abs(groundHeight(x, z) - sample(x, z))
+        assert.ok(gap < 0.055, `${stop} segment ${i}, sample ${j} gap ${gap}`)
+      }
+    }
+  }
+})
 
 test('the entire curved rear of the cottage walk meets the upper garden', () => {
   // Follow the exposed garden edge. The return through the two stair

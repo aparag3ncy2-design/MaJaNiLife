@@ -41,7 +41,11 @@ const views = {
   spaAerial: [624, 1017, 2, 22, 40, 36],
   spaEntry: [624, 1013, 0, 19, 12, 9.6],
   spaFront: [624, 1003, 2.5, 12, 18, 36],
-  gateInside: [556, 235, 2.6, 61, 15, 28],
+  gateInside: [556, 235, -7, 36, 32, 23],
+  parkingSurvey: [639, 381, 0, -14.5, 89.99, 492, 12],
+  approach: [617, 326, -3, -123, 24, 78],
+  spaGap: [601, 1077, 0, -17.7, 89.99, 300, 10.8],
+  lawnDescent: [691, 937, 0.8, -7, 28, 21],
   rearDrive: [708, 1337, 0, 0, 89.9, 83],
   rearEnd: [699, 1422, 4.6, 35, 26, 55],
   wingA: [673, 1094, 2, -64, 27, 29],
@@ -106,7 +110,7 @@ const views = {
   hall: [823, 682, 6, -62, 33, 70],
   reception: [721, 506, 6, -140, 32, 66],
   garden: [511, 1321, 2, 32, 40, 50],
-  gate: [556, 235, 2, -118, 32, 46],
+  gate: [556, 235, -9, -144, 33, 43],
   aerial: [627, 817, 4, -112, 41, 261],
 }
 const browser = process.env.RENDERER === 'webgl'
@@ -151,7 +155,8 @@ try {
       ['cottageApproach', 'eastCourts'], ['lawn', 'cottageTip'], ['lawn', 'woodlandPatio'],
       ['eastCourts', 'westLanding'], ['westCourts', 'westLanding'], ['laneEast', 'westCourts'],
       ['woodlandPatio', 'path'], ['gardenLane', 'gardenWest'], ['laneJunction', 'deck'],
-      ['gardenLane', 'necklace'], ['westPool', 'necklace'], ['terraceFoot', 'spa'],
+      ['gardenLane', 'necklace'], ['westPool', 'necklace'], ['pool', 'spa'],
+      ['poolGate', 'pool'], ['roomTurn', 'spaWalk'],
     ]) {
       const path = route(start, stop).path.map(world)
       for (let i = 1; i < path.length; i++) {

@@ -4,13 +4,14 @@ import { canopyGeometry } from './valley'
 import { fountainSpray } from './fountains'
 import { poolFloor, type WaterFactory } from './pool'
 import { poolLayout, poolRim, poolSteps } from './poolLayout'
-import { spaCanopy, spaGarden, spaRoof } from './pavilion'
+import { spaCanopy, spaCounter, spaGarden, spaPoolBeds, spaRoof } from './pavilion'
 import { gardenHeight, roomFountains, terrace as cottageTerrace, terraceFront } from './registration'
 import { resortTerrain } from './terrain'
 import { lawnSteps } from './lawnSteps'
 import { seatingTiers } from './amphitheatre'
 import { landmarks, meterPerPixel as m, nodes, walkingEdges } from '../geo'
-import { islands, strips } from '../parking'
+import { islands, lot, lotYaw, strips } from '../parking'
+import { entranceLevel, entranceYaw } from './arrival'
 import * as THREE from 'three'
 
 // Survey grid shared with the guide. Distances on the canvas use pixels from
@@ -28,6 +29,67 @@ function texture(c: Painter) {
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 4
   return t
+}
+// The apron meets the highway obliquely. Paint the small staggered setts
+// separately so they still read as individual blocks from the road.
+function entrancePaving(night: boolean) {
+  const face = canvas(1024, 1024)
+  const colors = ['#c8c4b7', '#c3c4be', '#d2c5ac', '#a8aba7', '#c9baa8', '#b8b8b6', '#ddd5c3']
+  const width = 18, start = -1
+  face.scale(1024 / width, 1024 / width)
+  face.translate(width / 2, -start)
+  face.fillStyle = '#706d62'
+  face.fillRect(-9, start, width, width)
+  let seed = 420
+  for (let row = 0; row < 100; row++) {
+    const y = start + row * 0.18
+    for (let j = -26; j < 26; j++) {
+      const x = (j + 0.5 * (row % 2)) * 0.36
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      face.fillStyle = colors[seed % colors.length]
+      face.fillRect(x, y, 0.347, 0.167)
+      face.fillStyle = '#fff6de8c'
+      face.fillRect(x, y, 0.347, 0.015)
+      face.fillStyle = '#44382944'
+      face.fillRect(x, y + 0.153, 0.347, 0.014)
+    }
+  }
+  const street = (x: number) => 10.88 - 0.57 * x
+  face.strokeStyle = '#ad6a66df'
+  face.lineWidth = 1.55
+  face.beginPath()
+  face.moveTo(-9, street(-9))
+  face.lineTo(9, street(9))
+  face.stroke()
+  for (const side of [-1, 1]) {
+    const shade = face.createLinearGradient(side * 1.6, 0, side * 3.65, 0)
+    shade.addColorStop(0, '#201b1100')
+    shade.addColorStop(1, '#201b117d')
+    face.fillStyle = shade
+    face.fillRect(0, start, side * 3.7, 6.8)
+  }
+  const shape = new THREE.Shape()
+  shape.moveTo(-7, start)
+  shape.lineTo(7, start)
+  shape.lineTo(7, 5.7)
+  shape.lineTo(9, 5.7)
+  shape.lineTo(9, street(9))
+  shape.lineTo(-9, street(-9))
+  shape.lineTo(-9, 5.7)
+  shape.lineTo(-7, 5.7)
+  const geometry = new THREE.ShapeGeometry(shape)
+  const { position, uv } = geometry.attributes
+  for (let i = 0; i < position.count; i++)
+    uv.setXY(i, 0.5 + position.getX(i) / width, 1 - (position.getY(i) - start) / width)
+  geometry.rotateX(Math.PI / 2)
+  const apron = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({
+    map: texture(face), side: THREE.BackSide, emissive: night ? '#34291e' : 0,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3,
+  }))
+  apron.position.set(X(landmarks.gate[0]), entranceLevel + 0.018, Z(landmarks.gate[1]))
+  apron.rotation.y = entranceYaw
+  apron.receiveShadow = true
+  return apron
 }
 // Repeated sub-decimetre detail. This samples a second time at the same world
 // scale regardless of the resolution chosen for the much larger ground atlas.
@@ -226,9 +288,12 @@ function batches(
     color: THREE.ColorRepresentation,
     yaw = 0,
     tilt = 0,
+    rise = 0,
   ) => {
     matrix.makeRotationFromEuler(rotation.set(tilt, yaw, 0, 'YXZ'))
     matrix.scale(scale.set(a, b, c))
+    // Vertical ends on sloping sections keep the cap and masonry together.
+    matrix.elements[9] += rise
     matrix.setPosition(X(x), gardenHeight(x, y) + h, Z(y))
     matrix.toArray(transforms, transforms.length)
     tint.set(color).toArray(colors, colors.length)
@@ -410,7 +475,7 @@ export function makeGrounds(
   const tile = c.createPattern(pavers.canvas, 'repeat')!
   tile.setTransform(new DOMMatrix().rotate(-23.6).scale(0.49))
   const forecourt = new Path2D(
-    'M580 567L612 442L506 397L537 328L520 319L532 257L570 193L589 205L609 212L684 252L735 298L754 405L857 473L894 540L709 624Z',
+    'M580 567L612 442L506 397L537 328L520 319L536 250L576 220L589 205L609 212L684 252L735 298L754 405L857 473L894 540L709 624Z',
   )
   paint(c, forecourt, tile)
   mottle(forecourt, 0.42, 1.3)
@@ -428,26 +493,16 @@ export function makeGrounds(
   }
   c.restore()
   const entry = new Path2D(
-    'M528 221L553 234Q578 251 592 243Q630 221 681 289Q715 329 714 348L717 421Q651 468 624 560L686 591Q785 628 857 534',
+    'M556 235Q566 254 581 244Q624 218 681 289Q715 329 714 348L717 421Q651 468 624 560L686 591Q785 628 857 534',
   )
   c.lineCap = 'butt'
-  road(entry, 24, '#817e78')
-  c.setLineDash([2.45, 0.65])
-  line(c, entry, 22.5, '#57504058')
-  c.setLineDash([])
-  line(c, entry, 20.1, '#8b877f')
-  line(c, entry, 18, '#dfd6c231')
-  line(c, entry, 16, '#8b8780')
-  const merge = new Path2D('M539 190Q533 217 566 228L549 249Q524 234 518 240L515 247Z')
-  paint(c, merge, '#747167')
+  road(entry, 24, '#ada79c')
+  line(c, entry, 22.5, tile)
+  line(c, entry, 21, '#ece2cf27')
   c.lineCap = 'round'
-  line(c, new Path2D('M536 196Q535 215 566 228M517 243Q521 233 550 249'), 1.5, '#faf2d8')
-  for (let t = 0; t < 5; t++)
-    line(c, edge([570 + t * 3, 237 + t * 2], [560 + t * 3, 252 + t * 2]), 1.6, '#f3e4d3')
-  // Guard booth and the two piers of the porte cochère over the drive.
-  contact(573, 204, 4.3, 4.2, -2.06)
-  contact(544, 257, 1.5, 4.3, -2.06)
-  contact(568, 213, 1.5, 4.3, -2.06)
+  contact(571, 222, 3.6, 3.3, entranceYaw)
+  contact(541, 246, 3.4, 1.3, entranceYaw)
+  group.add(entrancePaving(night))
   for (const [x, y] of [
     [636, 480],
     [651, 541],
@@ -589,10 +644,9 @@ export function makeGrounds(
   // footpaths. Do these tests once during construction, in reference pixels.
   const clearance = canvas(1, 1)
   clearance.lineJoin = clearance.lineCap = 'round'
-  // Screen against roof edges rather than building centres. In particular,
-  // the gatehouse spans both lanes and the service wing tapers to the south.
+  // Keep the booth, planted returns and tapered service wing clear.
   const occupied = new Path2D(
-    'M529 256L569 194L583 202L543 264Z' + // entry canopy and guard booth
+    'M514 227L562 192L581 221L535 255Z' +
       'M882 602L896 596L905 605L950 684L929 717L919 693Z' + // stepped hall annex
       'M849 743L932 721L874 828L857 828Z' + // banquet service wing
       'M694 986L748 997L697 1300L710 1306L706 1332L724 1335L710 1430L625 1418Z' +
@@ -611,13 +665,13 @@ export function makeGrounds(
       'M740 704Q744 715 718 721L726 739Q739 724 756 728L749 711Z',
   )
   const spaLanding = new Path2D(
-    'M665 921Q693 931 717 928L713 951Q692 960 668 950Z',
+    'M667 933Q691 944 715 940L713 951Q692 960 668 950Z',
   )
   occupied.addPath(lawnWays)
   occupied.addPath(spaLanding)
   // The clipped hedge is set back from the stair head on the grass side.
   occupied.rect(664, 900, 55, 28)
-  for (const perimeter of [spaRoof, spaCanopy, spaGarden]) {
+  for (const perimeter of [spaRoof, spaCanopy, spaGarden, spaCounter]) {
     occupied.moveTo(...perimeter[0])
     for (const p of perimeter.slice(1)) occupied.lineTo(...p)
     occupied.closePath()
@@ -753,7 +807,10 @@ export function makeGrounds(
   line(c, amangiri, 15, '#15332326')
   c.restore()
   const lawn = new Path2D(
-    'M651 600C596 620 589 689 609 743C665 826 592 914 680 925C742 933 829 835 777 794C743 767 730 748 717 699Q706 613 651 600Z',
+    'M651 600C596 620 589 689 609 743C665 826 592 914 662 922' +
+      // Grass follows the shoulders, leaving the lower landing on the drive.
+      'C667 923 664 930 670 933Q691 941 713 938C719 936 716 918 724 915' +
+      'C775 894 816 825 777 794C743 767 730 748 717 699Q706 613 651 600Z',
   )
   paint(c, lawnWays, tile)
   paint(c, lawn, '#507543')
@@ -902,7 +959,8 @@ export function makeGrounds(
   const plazaGate: [XY, XY] = [[895, 506], [910, 534]]
   const hallGate: [XY, XY] = [[973, 649], [978, 677]]
   const approach: XY[] = [
-    [579, 204],
+    [576, 220],
+    [589, 205],
     [609, 212],
     [684, 252],
     [735, 298],
@@ -929,7 +987,7 @@ export function makeGrounds(
   // The satellite view shows an open bank all the way round the cottage
   // bend. Stop both the masonry and its formal planting at each end.
   const entranceWall: XY[] = [
-    [544, 258],
+    [536, 250],
     [520, 319],
     [537, 328],
     [506, 397],
@@ -1000,13 +1058,20 @@ export function makeGrounds(
       const wall = edge([x, y], [u, v])
       line(c, wall, 7, '#19211d35')
       line(c, wall, 4, '#18201d68')
-      const n = Math.ceil(length / 3.65),
+      const graded = Math.min(y, v) < 440
+      const n = Math.ceil(length / (graded ? 0.77 : 3.65)),
         angle = Math.atan2(u - x, v - y)
+      let last = gardenHeight(x, y)
       for (let j = 0; j < n; j++) {
         const a = x + (u - x) * ((j + 0.5) / n),
           b = y + (v - y) * ((j + 0.5) / n)
-        boxes.build(a, b, 0.65, 0.54, 1.3, length / n + 0.1, '#a49781', angle)
-        boxes.build(a, b, 1.36, 0.72, 0.15, length / n + 0.13, '#d4cdbb', angle)
+        const next = gardenHeight(x + (u - x) * ((j + 1) / n), y + (v - y) * ((j + 1) / n))
+        const rise = graded ? next - last : 0
+        const offset = graded ? (last + next) / 2 - gardenHeight(a, b) : 0
+        const bury = graded ? 0.45 : 0
+        boxes.build(a, b, 0.65 + offset - bury, 0.54, 1.3 + 2 * bury, length / n + 0.1, '#a49781', angle, 0, rise)
+        boxes.build(a, b, 1.36 + offset, 0.72, 0.15, length / n + 0.13, '#d4cdbb', angle, 0, rise)
+        last = next
       }
     }
   }
@@ -1031,11 +1096,13 @@ export function makeGrounds(
     }
   }
 
-  // The deck flares towards the guest wing. The opposite bank narrows to
-  // the coping beneath the raised lawn and the cottage retaining wall.
+  // Flare the walk into the deck without a lip or a cut across the paving.
+  // The short bend beneath the trees is inferred between the marked edges.
   const deck = new Path2D(
-    'M483 1142C496 1131 533 1121 555 1107Q571 1119 584 1099' +
-      'C608 1117 628 1150 626 1187Q625 1206 611 1233Q601 1236 589 1223' +
+    'M483 1142C496 1131 533 1121 555 1107Q578 1119 587 1105' +
+      'C593 1096 596 1080 602 1073C613 1062 633 1056 635 1049L637 1038L646 1038' +
+      'Q645 1056 637 1062C619 1074 609 1076 605 1091Q601 1103 608 1104' +
+      'C610 1130 636 1129 626 1170Q625 1206 611 1233Q601 1236 589 1223' +
       'Q555 1236 548 1192C541 1174 521 1164 502 1187Q497 1190 494 1185Z',
   )
   // The pool apron is laid in broad terracotta slabs with contrasting
@@ -1056,8 +1123,8 @@ export function makeGrounds(
     }
   // Resolve the slender joints on a local tile instead of oversampling the
   // entire site. The CPU generates this once for either rendering backend.
-  // Fit the apron and the southern landing in the same texture budget.
-  const apronBounds = { x: 473, y: 1072, width: 164, height: 206 }
+  // The same joints run from the canopy threshold to the southern landing.
+  const apronBounds = { x: 473, y: 1031, width: 175, height: 247 }
   const density = scale === 1 ? 3 : 4
   const paving = canvas(apronBounds.width * density, apronBounds.height * density)
   paving.scale(density, density)
@@ -1085,11 +1152,11 @@ export function makeGrounds(
   const spaPath = new Path2D()
   for (const p of [nodes.roomTurn, nodes.terraceFoot, nodes.spaCanopy, nodes.spa]) spaPath.lineTo(...p)
   line(c, spaPath, 12, tile)
-  // A curved paved recess connects the shaded end of the apron to the
-  // refreshment counter. Leave the spa approach open.
+  // Pull the apron back to the pool side of the counter. The open area
+  // between the two returns is level with the paving below the canopy.
   const recess = new Path2D(
     'M547 1111C569 1098 579 1080 586 1060Q607 1060 623 1069' +
-      'L603 1087Q598 1115 578 1122Z',
+      'L626 1118L578 1122Z',
   )
   paint(c, recess, tile)
   mottle(recess, 0.54, 0.81)
@@ -1212,6 +1279,9 @@ export function makeGrounds(
   paint(paving, landing, inlay)
   mottle(landing, 0.52, 0.32, paving)
   line(paving, deck, 1.4, '#cec5b3')
+  // Preserve the same base tone through the contact shadows of the terrace
+  // when far overhead cameras lose depth precision between ground and tile.
+  paint(c, deck, poolTile)
   paint(paving, deck, poolTile)
   mottle(deck, 0.49, 0.32, paving)
   mottle(deck, 0.36, 1.2, paving)
@@ -1258,6 +1328,11 @@ export function makeGrounds(
   for (const [x, y] of terraceFront.slice(4)) poolWall.lineTo(x, y)
   footing(poolWall)
   footing(poolWall, 0, paving)
+  const counter = new Path2D()
+  for (const p of spaCounter) counter.lineTo(...p)
+  counter.closePath()
+  footing(counter)
+  footing(counter, 0, paving)
   footing(circle(745, 529, 15 / m))
   footing(circle(839, 678, 21.13 / m))
   c.lineCap = 'butt'
@@ -1697,6 +1772,73 @@ export function makeGrounds(
     [667, 1053],
   ])
     if (clearOfWalk(x, y, 6)) palm(x, y, between(4.8, 7.2))
+  // Keep the arrival planting independent of the seed for the rest of
+  // the property. The low, clipped hedge faces the opening in the gate.
+  const landscapeSeed = s
+  function hedge(start: number, end: number, depth: number, height: number, width: number) {
+    const [a, b] = lot(start, depth)
+    const [u, v] = lot(end, depth)
+    line(c, edge([a, b], [u, v]), width / m, '#354729')
+    const count = Math.ceil((end - start) * m / 0.68)
+    for (let i = 0; i <= count; i++) {
+      const [x, y] = lot(start + (end - start) * i / count, depth)
+      const top = height + between(-0.11, 0.11)
+      crowns.build(x, y, top * 0.26, 1.65, top * 1.5, width, pick(green), lotYaw + between(-0.25, 0.25))
+      crowns.build(x, y, top * 0.81, 1.5, top * 0.57, width, pick(green), lotYaw + between(-0.38, 0.38))
+      shadow(x, y, width * 2.4)
+    }
+  }
+  hedge(25, 88, -49, 2.23, 2.8)
+  hedge(6, 116, -13, 1.94, 2.27)
+  hedge(-37, 104, 40, 1.74, 2.2)
+  // Slim upright trees behind the first hedge silhouette against the
+  // reception rotunda. Keep the turning end free for the uphill lane.
+  const cypress = new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(0.36, 0.08), new THREE.Vector2(0.39, 0.31),
+    new THREE.Vector2(0.27, 0.66), new THREE.Vector2(0.13, 0.9), new THREE.Vector2(0, 1),
+  ], 8)
+  const spires = batches(group, cypress, solid)
+  for (let i = 0; i < 13; i++) {
+    const [x, y] = lot(23 + i * 5.25, -47)
+    const h = between(4.2, 5.1)
+    const shade = pick(['#8eaa9b', '#91a99b', '#859ca1'])
+    columns.build(x, y, 1.13, 0.13, 2.36, 0.13, '#635645')
+    spires.build(x, y, 1.04, 0.86, h - 0.5, 0.88, pick(['#243e28', '#344931', '#314437']), i)
+    crowns.build(x, y, h * 0.55, 0.92, h * 0.59, 0.9, shade, i)
+    crowns.build(x, y, h * 0.85, 0.49, h * 0.36, 0.48, shade, i)
+  }
+  spires.flush()
+  // The narrow dark canopy is parallel to the charging bays in the aerial.
+  const [cx, cy] = lot(41, -24)
+  const canopyWidth = 36 * m
+  contact(cx, cy, canopyWidth, 3.5, lotYaw)
+  boxes.build(cx, cy, 2.77, canopyWidth, 0.17, 3.65, '#c4c5b8', lotYaw)
+  for (let i = 0; i < 8; i++) {
+    const [x, y] = lot(25.25 + i * 4.5, -24)
+    boxes.build(x, y, 2.87, canopyWidth / 8 - 0.052, 0.06, 3.51, '#374d51', lotYaw)
+  }
+  for (const col of [25, 41, 57]) {
+    const [x, y] = lot(col, -19)
+    boxes.build(x, y, 1.35, 0.14, 2.76, 0.14, '#52605d', lotYaw)
+    const [u, v] = lot(col, -20.4)
+    boxes.build(u, v, 0.75, 0.5, 1.5, 0.36, '#eeeedd', lotYaw)
+    boxes.build(u, v, 1.11, 0.39, 0.42, 0.39, '#234241', lotYaw)
+  }
+  // Dense foliage on the cut above the bend and either side of the
+  // roadside approach. Keep the driveway and charging aisle open.
+  for (const [x, y, h] of [
+    [573, 202, 6.4], [581, 211, 6.6], [589, 198, 5.7], [597, 198, 4.9],
+    [531, 257, 5.9], [539, 258, 5.4], [536, 268, 6.2], [531, 279, 5.5],
+    [530, 289, 6.1], [527, 302, 5.4], [528, 311, 6.5], [538, 316, 5.8],
+    [569, 197, 8.9], [583, 187, 8.1], [596, 179, 8.5], [554, 190, 4.9],
+  ]) tree(x, y, h)
+  along(approach.slice(1, 6), 7, (x, y) => {
+    tree(x + 3, y - 4, between(4.3, 7.5))
+  })
+  along([[544, 333], [516, 394], [555, 411]], 5, (x, y) => {
+    bush(x, y, between(2.7, 3.8), 1.05, pick(green))
+  })
+  s = landscapeSeed
   // Low planting down the centre of each parking island.
   for (const { at, start, end } of islands) {
     const count = Math.round((end - start) / 5)
@@ -1852,26 +1994,20 @@ export function makeGrounds(
     const y = between(255, 1200)
     bush(574 - 0.45 * y, y, between(1.8, 2.5), 0.9, pick(green))
   }
-  // The clipped beds stop at the hotel side of the pool.
-  const poolBeds: XY[][] = [
-    [[589, 1102], [601, 1117], [613, 1139], [619, 1157]],
-    [[623, 1176], [622, 1193], [618, 1209], [610, 1224]],
-  ]
-  for (const bed of poolBeds) {
-    const strip = new Path2D()
-    for (const pt of bed) strip.lineTo(...pt)
-    line(c, strip, 6.4, '#384e32')
-    along(bed, 4, (x, y, yaw, i) => {
-      const d = between(1.45, 2.05)
-      bush(x, y, d, d * 0.37, pick(green))
-      if (i % 4 === 1) bush(x + 1.6 * Math.cos(yaw), y - 1.6 * Math.sin(yaw), 1.3, 0.8, bracts[2])
-      if (i % 6 === 3) glow(x, y, 10, '#e2af6b')
+  // Keep the green open. A thin line of planting follows its outer arc
+  // and returns along the pool, clear of both approaches to the deck.
+  const spaEdge = spaGarden.slice(5, 10)
+  for (const bed of [spaEdge, ...spaPoolBeds]) {
+    along(bed, 3.6, (x, y) => {
+      const d = between(1.02, 1.43)
+      bush(x, y, d, d * 0.38, pick(green))
     })
   }
   for (const [x, y] of [
-    [596, 1111], [612, 1137], [622, 1183], [617, 1210],
+    [603, 1065], [619, 1057], [608, 1094], [611, 1116],
+    [626, 1140], [624, 1183], [617, 1210],
   ]) {
-    tree(x, y, between(2.6, 4.2))
+    tree(x, y, between(2.5, 3.6))
   }
   // Trees stop at the last Block A island. Both Block B lawns are open grass.
   for (const [x, y] of [

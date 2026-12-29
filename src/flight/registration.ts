@@ -1,6 +1,7 @@
 import { landmarks, meterPerPixel, type Landmark, type Point } from '../geo.ts'
 import { spaRoofHeight } from './pavilion.ts'
 import { lawnGrade } from './aravali.ts'
+import { arrivalHeight } from './arrival.ts'
 import { passageEast, passageRise, passages, passageWest } from './passagePlan.ts'
 
 // Keep fractional pixels from GPS and path snapping in the north-up grid.
@@ -188,6 +189,7 @@ function cottageDrive(u: number, v: number) {
 }
 
 export function gardenHeight(u: number, v: number) {
+  if (v < 770) return arrivalHeight(u, v)
   const { west, east, north, south } = gardenBounds
   if (u <= west || u >= east || v <= north || v >= south) return 0
   // Keep the garden bank behind the cottage buildings.
@@ -233,10 +235,31 @@ export function groundHeight(x: number, z: number): number {
   return Math.max(garden, terraceHeight * grade)
 }
 
+// Subdivide only the approach where a single link crosses a curved incline.
+// Keep the original turn points for distances and navigation instructions.
+export function routeSurface(track: Point[]) {
+  const samples: [number, number, number][] = []
+  for (const [i, point] of track.entries()) {
+    const [x, z] = world(point)
+    const previous = samples.at(-1)
+    if (previous && (point[1] < 440 || track[i - 1][1] < 440)) {
+      const [a, b] = previous
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 1.25)
+      for (let j = 1; j < n; j++) {
+        const u = a + (x - a) * j / n, v = b + (z - b) * j / n
+        samples.push([u, v, groundHeight(u, v)])
+      }
+    }
+    samples.push([x, z, groundHeight(x, z)])
+  }
+  return samples
+}
+
 // Tip heights in metres above the model origin. Allow a little clearance over
 // roofs, terraces, parked cars and tall planting around the garden walks.
 const raised: Partial<Record<Landmark, number>> = {
-  gate: 6.5,
+  gate: 4,
+  parkingThree: 3.6,
   parking: 1.8,
   lobby: 14.8,
   dining: 7.4,
@@ -262,7 +285,8 @@ const raised: Partial<Record<Landmark, number>> = {
 }
 
 export function markerHeight(id: Landmark): number {
-  return raised[id] ?? 0.5
+  const [u, v] = landmarks[id]
+  return arrivalHeight(u, v) + (raised[id] ?? 0.5)
 }
 
 // Position a room marker above the roof of its bay, away from the taller domes.

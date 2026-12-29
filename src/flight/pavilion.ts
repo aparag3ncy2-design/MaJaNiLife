@@ -56,3 +56,18 @@ export const spaGarden: Point[] = [
   [623, 1057.3], [632.9, 1051.2], [631.9, 1044.2], [628.3, 1036.4],
   [619.1, 1025.7], [612.2, 1020.2], [606.1, 1018.9],
 ]
+
+// The two marked returns in the wider overhead view, registered to the
+// Block A fountain. The back of the counter laps into the terrace wall.
+export const spaCounter: Point[] = [
+  [559, 1101], [564.2, 1102.6], [570.2, 1103.4], [577.4, 1102.6],
+  [584, 1098.4], [588.9, 1090.6], [591.9, 1082.4], [596.6, 1071.4],
+  [589.8, 1068.6], [582, 1065], [573, 1082], [565, 1095],
+]
+
+// Leave an opening in the planted edge for the existing Block B approach.
+export const spaPoolBeds: Point[][] = [
+  [[608.5, 1092.2], [607.8, 1103.9], [610, 1113.7], [614.4, 1121.9],
+    [619.5, 1127.9], [624.5, 1136.7], [627.9, 1145.4], [629, 1155.4], [629, 1160]],
+  [[626.1, 1176.7], [622, 1188.8], [618, 1209], [610, 1224]],
+]

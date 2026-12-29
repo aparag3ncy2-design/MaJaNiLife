@@ -118,7 +118,7 @@ const normalize = (s: string) =>
 const aliases: Record<string, string> = {
   parkingOne: 'P1 car parking 1',
   parkingTwo: 'P2 car parking 2',
-  parkingThree: 'P3 car parking 3',
+  parkingThree: 'P3 car parking 3 ChargeZone EV electric vehicle charging',
   busParking: 'buses coach parking',
   golfCarts: 'buggy parking golf carts',
   fitness: 'Fitness Center',

@@ -1,5 +1,5 @@
 import { passageEast, passageWest } from './flight/passagePlan.ts'
-import { parkingPoints } from './parking.ts'
+import { lot, parkingPoints } from './parking.ts'
 import { lawnRun, lawnStair } from './flight/aravali.ts'
 
 // North-up working grid at zoom 19. NW pixel (369408*256, 225331*256).
@@ -86,10 +86,12 @@ export function inside([x, y]: Point) {
 // Approximate outdoor paths traced between visible entrances. No indoor routing.
 export const nodes: Record<string, Point> = {
   gate: [556, 235],
-  drive: [585, 246],
+  gateBend: [567, 249],
+  drive: [581, 244],
   approach: [611, 237],
+  chargeTurn: lot(109, -39),
   driveBend: [643, 251],
-  turn: [672, 278],
+  turn: lot(139, 14),
   parkingBend: [696, 313],
   parkingTurn: [712, 341],
   parking: [716, 386],
@@ -98,8 +100,9 @@ export const nodes: Record<string, Point> = {
   parkingThree: landmarks.parkingThree,
   // The bus and car bays are outside the wall. Walk around the gate,
   // along the back of the stalls, away from highway traffic.
-  gateReturn: [529, 246],
-  shoulder: [528, 287],
+  apron: [541, 214],
+  gateReturn: [519, 231],
+  shoulder: [522, 287],
   gateCars: [515, 316],
   frontage: [511, 324],
   coachTurn: [525, 344],
@@ -158,6 +161,15 @@ export const nodes: Record<string, Point> = {
   terraceFoot: [638, 1055],
   spaCanopy: [641, 1037],
   spa: [619.3, 1015.2],
+  // The overhead view loses the path under the crowns. Keep its inferred
+  // bends between the two visible borders and on the dry side of the deck.
+  spaWalk: [620, 1068],
+  spaTurn: [606, 1076],
+  spaReturn: [598.5, 1094],
+  pool: [590, 1117],
+  poolWalk: [606, 1128],
+  poolBend: [616, 1146],
+  poolAccess: [621, 1167],
   cottageSouth: [558, 1086],
   deck: [481, 1131],
   westApproach: [455, 1137],
@@ -225,8 +237,10 @@ export const nodes: Record<string, Point> = {
   blockBEntry: [634, 1308],
   fountainTurn: [600, 1252],
   deckBend: [629, 1202],
-  pool: [632, 1168],
+  poolGate: [634, 1168],
   // Stay on the pool side of the circular water features at both wings.
+  poolVerge: [635, 1143],
+  roomBend: [630, 1121],
   rooms: [624, 1094],
   roomTurn: [627, 1077],
   blockAWalk: [649, 1078],
@@ -237,11 +251,11 @@ export const nodes: Record<string, Point> = {
   steps: [675, 965],
 }
 const walks = [
-  'gate drive approach driveBend turn parkingBend parkingTurn parking arrival reception forecourt west receptionBend terrace lawnEntry',
-  'drive parkingThree',
+  'gate gateBend drive approach driveBend turn parkingBend parkingTurn parking arrival reception forecourt west receptionBend terrace lawnEntry',
+  'approach chargeTurn parkingThree',
   'turn parkingTwo',
   'parkingBend parkingOne',
-  'gate gateReturn shoulder gateCars frontage coachTurn busParking',
+  'gate apron gateReturn shoulder gateCars frontage coachTurn busParking',
   'west golfCarts',
   'lawnEntry fork hallTurn hallBend hall east eastTurn bend corner gardenTurn gardenEast southEast lawnFootEast south lawnFootWest southWest lawn',
   'lawnEntry lawnParking',
@@ -264,11 +278,13 @@ const walks = [
   'laneEast westCourts upperWest',
   'westLanding middleWest middleEast eastLanding eastCourts',
   'seating outerSeats amphitheatre gardenCrossing santorini fountain',
-  'end gardenEntry gardenWalk fountain blockB blockBPool fountainTurn deckBend pool',
+  'end gardenEntry gardenWalk fountain blockB blockBPool fountainTurn deckBend poolGate',
   'blockBPool blockBNorth blockBNorthBend blockBNorthTurn blockBNorthLanding blockBEntry',
   'fountain blockBSouth blockBSouthBend blockBSouthTurn blockBSouthLanding blockBEntry',
   'roomTurn blockAWalk blockAEntry',
-  'pool rooms roomTurn roomApproach arch spaBend steps south',
+  'poolGate poolVerge roomBend rooms roomTurn roomApproach arch spaBend steps south',
+  'poolGate poolAccess poolBend poolWalk pool spaReturn spaTurn spaWalk terraceFoot',
+  'roomTurn spaWalk',
   'roomTurn terraceFoot spaCanopy spa',
 ]
 // Use the same bends and endpoints as the rendered steps, in both directions.

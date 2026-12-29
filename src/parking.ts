@@ -11,7 +11,14 @@ function axis(x: number, y: number, yaw: number) {
     y - along * s + depth * c,
   ]
 }
-const lot = axis(546, 339, 0.56)
+export const lotYaw = 0.56
+export const lot = axis(546, 339, lotYaw)
+// Inverse of the parking grid. The drive climbs around the ends of the
+// same dividers that separate the three rows in the ground plan.
+export function parkingGrid(u: number, v: number): Point {
+  const c = Math.cos(lotYaw), s = Math.sin(lotYaw)
+  return [(u - 546) * c - (v - 339) * s, (u - 546) * s + (v - 339) * c]
+}
 export const islands = [
   {
     at: (s: number, t: number) => lot(s, t - 13),
@@ -43,7 +50,7 @@ function center({ at, start, end, depth }: (typeof strips)[keyof typeof strips])
 export const parkingPoints = {
   parkingOne: lot(59, 68),
   parkingTwo: lot(59, 14),
-  parkingThree: lot(60, -46),
+  parkingThree: lot(60, -39),
   gateCars: center(strips.gateCars),
   busParking: center(strips.busParking),
   golfCarts: center(strips.golfCarts),

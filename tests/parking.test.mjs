@@ -4,7 +4,41 @@ import { distance, inside, landmarks, meterPerPixel, nodes, route } from '../src
 import { islands, parkingPoints, strips } from '../src/parking.ts'
 import { labelCenter } from '../src/labels.ts'
 import { overview, perspective } from '../src/flight/projection.ts'
-import { markerHeight, world } from '../src/flight/registration.ts'
+import { groundHeight, markerHeight, routeSurface, world } from '../src/flight/registration.ts'
+import { entranceLevel, entranceYaw } from '../src/flight/arrival.ts'
+
+test('the gate faces the uphill lobby across three distinct parking terraces', () => {
+  const height = id => groundHeight(...world(landmarks[id]))
+  assert.equal(height('gate'), entranceLevel)
+  assert.equal(height('gateCars'), entranceLevel)
+  assert.equal(height('busParking'), entranceLevel)
+  assert.ok(height('parkingThree') > height('gate'))
+  assert.ok(height('parkingTwo') > height('parkingThree'))
+  assert.ok(height('parkingOne') > height('parkingTwo'))
+  assert.equal(height('parkingOne'), height('lobby'))
+  assert.equal(height('lobby'), 0)
+  const [x, z] = world(landmarks.gate)
+  const [u, v] = world(landmarks.lobby)
+  assert.ok(Math.abs(Math.atan2(x - u, z - v) - entranceYaw) < 0.1)
+  for (const id of ['gateCars', 'busParking'])
+    assert.ok(route('gate', id).path.includes(nodes.apron))
+})
+
+test('the drawn route climbs the bend and enters each aisle from its open end', () => {
+  for (const stop of ['parkingThree', 'parkingTwo', 'parkingOne', 'reception']) {
+    const { path } = route('gate', stop)
+    const surface = routeSurface(path)
+    assert.deepEqual(surface[0], [...world(nodes.gate), entranceLevel])
+    assert.deepEqual(surface.at(-1), [...world(nodes[stop]), groundHeight(...world(nodes[stop]))])
+    assert.ok(surface.length > path.length)
+    for (let i = 1; i < surface.length; i++) {
+      const [a, b, h] = surface[i - 1]
+      const [x, z, y] = surface[i]
+      assert.ok(y >= h - 0.001, stop + ' descends on its way up')
+      assert.ok(Math.abs(groundHeight((x + a) / 2, (z + b) / 2) - (h + y) / 2) < 0.07)
+    }
+  }
+})
 
 test('the three forecourt dividers and separate vehicle bays match the printed plan', () => {
   assert.deepEqual(

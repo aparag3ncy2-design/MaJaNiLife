@@ -174,7 +174,7 @@ add(
   'gate',
   'gate',
   'Highway entrance',
-  'The arrival point off the Udaipur–Ahmedabad highway. Follow the drive through the car park towards the round reception building.',
+  'Look for the white Ramee Royal booth off Ahmedabad–Udaipur Road. Turn left just inside the gate and follow the uphill bend past parking to the round reception building.',
   1,
 )
 add(
@@ -214,8 +214,8 @@ export const parkingOptions = [
     'Use the middle aisle between Parking 1 and Parking 3 inside Gate 1.',
   ),
   parkingArea(
-    'parkingThree', 'Parking 3', Car, 'Cars · Inside Gate 1',
-    'The first car park inside Gate 1 includes two bays beside the guard room.',
+    'parkingThree', 'Parking 3', Car, 'Cars · ChargeZone',
+    'Follow the bend uphill from Gate 1 to the first parking row and the ChargeZone EV chargers.',
   ),
   parkingArea(
     'gateCars', 'Gate car parking', Car, '6 car bays · Outside Gate 1',
@@ -227,7 +227,7 @@ export const parkingOptions = [
   ),
   parkingArea(
     'golfCarts', 'Golf cart parking', buggy, '14 cart bays · Lobby drive',
-    'The golf cart bays follow the curve of the lobby drive, past Parking 1 and opposite the play area.',
+    'The golf cart bays follow the curve of the lobby drive, past Parking 1.',
   ),
 ]
 add(

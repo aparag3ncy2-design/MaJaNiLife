@@ -1,6 +1,7 @@
 import { surface as makeSurface, type Painter } from './paint'
 import * as T from 'three'
 import { meterPerPixel } from '../geo'
+import { highwayHeight } from './arrival'
 import { release, type Landscape, type LandscapeImage } from './landscape'
 import type { SkyFactory } from './renderer'
 
@@ -28,14 +29,15 @@ export function altitude(x: number, z: number) {
   const r = Math.hypot(Math.max(Math.abs(x) - 147, 0), Math.max(Math.abs(z - 53) - 251, 0))
   // The entire feathered atlas, including its corners, must clear the mesh.
   // Leave a margin for traffic just beyond the edge and the grid spacing.
-  if (r <= 55) return -0.24
+  const floor = -0.24 + highwayHeight(830 + z / meterPerPixel) * (1 - smooth((r - 55) / 100))
+  if (r <= 55) return floor
   const gain = smooth((r - 55) / 90)
   const h =
     noise(9 + x / 380, z / 380) * 165 +
     noise(x / 125, z / 125) * 56 +
     noise(x / 45, z / 45) * 12 +
     noise(x / 14, z / 14) * 4
-  return -0.24 + gain * (h * (0.19 + smooth(r / 1040) * 0.94) - 8 - smooth(r / 1610) * 93)
+  return floor + gain * (h * (0.19 + smooth(r / 1040) * 0.94) - 8 - smooth(r / 1610) * 93)
 }
 
 // Clip the highway directly out of the same triangles as the hillside.

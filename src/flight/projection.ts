@@ -1,5 +1,6 @@
 import type { MapPose } from './navigation'
 import type { Point } from '../geo.ts'
+import { groundHeight } from './registration.ts'
 
 export type Viewport = {
   w: number
@@ -115,7 +116,7 @@ export function frameRoute(v: Viewport, points: Point[], pinHeight = 0): MapPose
   const sin = Math.sin(pitch * rad)
   const cos = Math.cos(pitch * rad)
   for (const [i, [a, b]] of points.entries()) {
-    const elevation = i === points.length - 1 ? pinHeight : 0
+    const elevation = i === points.length - 1 && pinHeight ? pinHeight : groundHeight(a, b)
     const across = yaw === 0 ? a - x : z - b
     const along = yaw === 0 ? b - z : a - x
     const depth = along * cos + elevation * sin

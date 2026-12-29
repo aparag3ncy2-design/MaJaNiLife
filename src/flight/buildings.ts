@@ -14,13 +14,14 @@ import {
   type CourtSide,
 } from './cottages'
 import { basin, ribbon, flagstones } from './masonry'
+import { entranceLevel, entranceYaw } from './arrival'
 import { fieldstone, joinery, mineralWash, plungeWater, roofDeck } from './finishes'
 import { outline } from './contours'
 import { cottagePassages } from './cottagePassages'
 import { passages as passagePlans } from './passagePlan'
 import {
   columnInset, columnStations, doorStation, spaCanopy, spaCanopyHeight,
-  spaGarden, spaOrigin, spaRoof, spaRoofHeight, spaRoofMarks, spaSeam,
+  spaCounter, spaGarden, spaOrigin, spaPoolBeds, spaRoof, spaRoofHeight, spaRoofMarks, spaSeam,
 } from './pavilion'
 import {
   gardenLevel, lawnDrop, lawnRadius, roundGarden, terrace, terraceFront,
@@ -210,26 +211,15 @@ function buildMaterials(night: boolean, random: () => number) {
     grain(c, 5)
   })
 
-  // Geometric brass lattice above the porticoes.
-  const lattice = paint(256, 64, (c) => {
-    c.fillStyle = night ? '#433529' : '#423833'
-    c.fillRect(0, 0, 256, 64)
-    c.lineWidth = 3
-    c.strokeStyle = night ? '#c6a57d' : '#b99974'
-    for (let i = 0; i < 4; i++) {
-      c.save()
-      c.translate(i * 64 + 32, 32)
-      c.strokeRect(-21, -21, 42, 42)
-      c.rotate(PI / 4)
-      c.strokeRect(-21, -21, 42, 42)
-      c.beginPath()
-      c.arc(0, 0, 10, 0, tau)
-      c.stroke()
-      c.restore()
-    }
-    c.fillStyle = '#d1b491'
-    c.fillRect(0, 0, 256, 3)
-    c.fillRect(0, 61, 256, 3)
+  // The burgundy lettering wraps the two street-visible faces of the gatehouse.
+  const sign = paint(512, 80, (c) => {
+    c.fillStyle = '#faf9f5'
+    c.fillRect(0, 0, 512, 80)
+    c.fillStyle = '#63272b'
+    c.font = 'bold 68px Arial, sans-serif'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText('RAMEE ROYAL', 256, 42, 488)
   })
   const panel = paint(144, 72, (c) => {
     const gradient = c.createLinearGradient(0, 0, 48, 72)
@@ -299,7 +289,7 @@ function buildMaterials(night: boolean, random: () => number) {
       specular: 0x171612,
       shininess: 14,
     }),
-    lattice: new T.MeshBasicMaterial({ map: lattice }),
+    sign: new T.MeshLambertMaterial({ map: sign }),
     stone: new T.MeshLambertMaterial({ vertexColors: true, map: masonry }),
     metal: new T.MeshPhongMaterial({ vertexColors: true, shininess: 32, specular: 0x2f302e }),
     solar: new T.MeshPhongMaterial({
@@ -1617,35 +1607,26 @@ export function makeBuildings(night: boolean): T.Group {
       box(x, base + 0.52, z, 0.084, 0.95, 0.084, cobalt, 'metal')
     }
 
-    // The curved stone refreshment counter sits against the retaining wall,
-    // between the spa forecourt and pool. Keep the service hatch in shade.
-    const kiosk = walk.station(12.83)
-    frame(kiosk.x, kiosk.z, kiosk.yaw, () => {
-      const mass = outline(
-        [
-          [-15, 0],
-          [-14, 6],
-          [-8, 9],
-          [5, 10],
-          [14, 8],
-          [15, 0],
-          [0, -2],
-        ],
-        [0, 0],
-      )
-      surface(mass.strip(-0.06, 3.12), 0, lime, 'stone')
-      surface(mass.strip(3.12, 3.29, 0), 0, cream)
-      surface(mass.slab(), 3.29, '#cebea8', 'paving')
-      box(-0.48, 1.64, 2.77, 3.63, 1.57, 0.88, bronze, 'stone')
-      box(-0.48, 1.64, 3.218, 3.24, 1.32, 0.05, '#202632')
-      box(-0.48, 0.99, 3.26, 3.77, 0.115, 0.71, '#887259', 'stone')
-      box(-0.48, 2.48, 3.04, 4.13, 0.12, 1.25, cobalt, 'metal')
+    // Follow the marked curve all the way back to the spa green. Keep
+    // the service hatch tight to the face so the forecourt stays open.
+    const counter = outline(spaCounter, origin)
+    surface(counter.strip(-0.06, 3.12), 0, lime, 'stone')
+    surface(counter.strip(3.12, 3.29, 0.04), 0, cream)
+    surface(counter.slab(), 3.29, '#cebea8', 'paving')
+    surface(counter.strip(3.29, 3.41, 0.04), 0, '#a59b86', 'stone')
+    surface(counter.strip(3.41, 3.41, 0.04, -0.15), 0, cream)
+    surface(counter.strip(3.41, 3.29, -0.15), 0, '#a59b86', 'stone')
+    const hatch = counter.station(4)
+    frame(hatch.x, hatch.z, hatch.yaw, () => {
+      box(0, 1.64, -0.23, 3.63, 1.57, 0.65, bronze, 'stone')
+      box(0, 1.64, 0.11, 3.24, 1.32, 0.05, '#202632')
+      box(0, 0.99, 0.16, 3.77, 0.115, 0.54, '#887259', 'stone')
       for (const side of [-1, 1]) {
-        box(-0.48 + side * 1.65, 1.7, 3.226, 0.07, 1.44, 0.083, wood)
-        lamp(-0.48 + side * 1.11, 2.266, 3.287, 0.95)
+        box(side * 1.65, 1.7, 0.13, 0.07, 1.44, 0.083, wood)
+        lamp(side * 1.11, 2.266, 0.18, 0.95)
       }
-      if (night) wall(-0.48, 2.1, 3.29, 2.97, 0.57, '#ffcf88', 'glow')
-      shadow(0, 2.6, 11, 5.6)
+      if (night) wall(0, 2.1, 0.19, 2.97, 0.57, '#ffcf88', 'glow')
+      shadow(0, -1, 11, 5.6)
     })
     for (const station of [10.7, 11.4, 12.08, 13.34]) {
       const { x, z, yaw } = walk.station(station)
@@ -2123,6 +2104,14 @@ export function makeBuildings(night: boolean): T.Group {
     surface(garden.slab(), 0.034, '#617f4e', 'turf')
     surface(garden.strip(-0.04, 0.071, 0.14), 0, '#b0a68b', 'stone')
     surface(garden.strip(0.071, 0.071, 0.14, 0), 0, '#ede2c8')
+    for (const bed of spaPoolBeds) {
+      const curve = new T.CatmullRomCurve3(bed.map(([x, y]) =>
+        new T.Vector3((x - spaOrigin[0]) * metre, 0, (y - spaOrigin[1]) * metre),
+      ))
+      const edge = curve.getPoints((bed.length - 1) * 6).map(({ x, z }): Point => [x, z])
+      surface(ribbon(edge, 1.5, -0.04, 0.09), 0, '#d4c8b1', 'stone')
+      surface(ribbon(edge, 1.24, 0.09, 0.11), 0, '#384e32', 'turf')
+    }
 
     const pavilion = outline(spaRoof, spaOrigin)
     const canopy = outline(spaCanopy, spaOrigin)
@@ -2205,56 +2194,147 @@ export function makeBuildings(night: boolean): T.Group {
     }
   })
 
-  // Narrow off-highway canopy, guard booth and decorative latticework.
-  site(556, 235, -2.06, () => {
-    shadow(0, 0, 22, 12)
-    for (const side of [-1, 1]) {
-      const x = 6.87 * side
-      box(x, 2.3, 0, 0.96, 4.8, 3.66, lime, 'stone')
-      box(x, 0.24, 0, 1.14, 0.55, 3.87, cream)
-      box(x, 4.33, 0, 1.29, 0.23, 3.91, lime)
-      box(x, 4.17, 0, 1.09, 0.09, 3.73, cove, 'metal')
-      for (const z of [-1.07, 1.07])
-        for (const dx of [1.65, 4.77])
-          cyl(dx * side, 4.4, z, 0.115, 0.045, fixture, 10, 'light')
+  // Level 0 at the highway. Positive Z faces the street, with the security
+  // booth on the left of the inbound lane. Scale inferred from the street views.
+  site(556, 235, entranceYaw, () => {
+    const y = entranceLevel
+    const iron = '#323a37'
+    const cap = new T.ConeGeometry(1, 1, 6)
+    function lantern(x: number, h: number, z: number) {
+      cyl(x, h, z, 0.092, 0.22, night ? fixture : '#deddd2', 6, 'light')
+      cyl(x, h - 0.115, z, 0.1, 0.035, iron, 6, 'metal')
+      piece(cap, x, h + 0.16, z, 0.14, 0.12, 0.14, iron, 'metal')
+      for (const s of [-1, 1])
+        box(x + s * 0.078, h, z + 0.046, 0.017, 0.225, 0.017, iron, 'metal')
+      if (night) wall(x, h, z + 0.11, 1.45, 1.45, lime, 'glow')
     }
-    box(0, 4.66, 0, 14.9, 0.5, 4.26, lime)
-    box(0, 5.01, 0, 15.11, 0.23, 4.45, wood)
-    box(0, 5.13, 0, 14.67, 0.04, 4.01, '#e1d3be', 'roof')
-    box(0, 5.28, 2.13, 10.14, 1.41, 0.32, lime)
-    box(0, 5.99, 2.13, 10.34, 0.12, 0.51, cream)
-    // The same screen is visible from the forecourt on the way out.
-    for (const yaw of [0, PI]) {
-      frame(0, 2.13, yaw, () => {
-        wall(0, 5.29, 0.168, 9.91, 1.22, lime, 'lattice', 2)
-        for (const x of [-4.98, 0, 4.98]) box(x, 5.29, 0.186, 0.086, 1.27, 0.08, cream)
+
+    frame(-5.15, 0.6, 0, () => {
+      box(0, y + 1.68, 0, 3.44, 3.56, 3.2)
+      box(0, y + 3.47, 0, 3.48, 0.05, 3.24)
+      box(0, y + 3.5, 0, 3.15, 0.025, 2.91, roof, 'roof')
+      wall(0, y + 3.19, 1.606, 3.43, 0.53, lime, 'sign')
+      box(0, y + 1.31, 1.61, 1.36, 0.96, 0.05, ink, 'metal')
+      glass(0, y + 1.31, 1.642, 1.25, 0.86)
+      box(0, y + 0.82, 1.68, 1.44, 0.08, 0.21, cream)
+      box(1.32, y + 1.33, 1.62, 0.53, 0.22, 0.036, indigo, 'metal')
+      box(-0.26, y + 2.53, 1.69, 0.065, 0.065, 0.2, iron, 'metal')
+      lantern(-0.26, y + 2.38, 1.78)
+      frame(0, 0, PI / 2, () => {
+        wall(0, y + 3.19, 1.726, 3.18, 0.53, lime, 'sign')
+        box(-0.61, y + 1.05, 1.77, 1.14, 2.1, 0.13, cream)
+        box(-0.61, y + 1.02, 1.84, 0.98, 2.04, 0.04, lime)
+        box(-0.25, y + 0.96, 1.89, 0.04, 0.21, 0.06, iron, 'metal')
+        box(-0.61, y + 2.53, 1.81, 0.065, 0.065, 0.2, iron, 'metal')
+        lantern(-0.61, y + 2.38, 1.9)
       })
-      frame(0, 0, yaw, () => {
-        for (const x of [-6.87, 6.87]) lamp(x, 3.52, 1.864, 1.7)
-        box(0, 4.48, 2.14, 14.98, 0.09, 0.11, cove, 'metal')
-      })
-    }
-    // Keep the booth clear of the gate pier, with glazing facing both lanes.
-    frame(-9.55, -0.13, 0, () => {
-      box(0, 1.47, 0, 3.55, 3.14, 3.43, lime)
-      box(0, 0.39, 0, 3.63, 0.84, 3.52, cream, 'stone')
-      box(0, 3.19, 0, 3.98, 0.31, 3.89, wood)
-      box(0, 3.35, 0, 3.69, 0.08, 3.6, '#e1d3be', 'roof')
-      function boothWindow(x: number, width: number) {
-        box(x, 2.01, 1.72, width, 1.43, 0.11, ink)
-        glass(x, 2.01, 1.79, width - 0.16, 1.29)
-        box(x, 1.27, 1.83, width + 0.13, 0.1, 0.36, cream)
-        box(x, 2.01, 1.81, 0.045, 1.29, 0.05, skyTrim, 'metal')
-      }
-      boothWindow(0, 3.19)
-      frame(0, 0, PI, () => {
-        boothWindow(0.66, 1.89)
-        box(-0.94, 1.35, 1.76, 1.22, 2.72, 0.16, indigo, 'metal')
-        glass(-0.94, 1.41, 1.85, 1.03, 2.41)
-        box(-0.52, 1.13, 1.91, 0.04, 0.37, 0.075, cove, 'metal')
-        box(-0.94, 0.061, 2.1, 1.49, 0.14, 0.72, cream, 'paving')
-      })
+      parapetShadow(0, y + 0.02, 0, 3.44, 3.2)
     })
+    box(5.14, y + 0.67, 0, 3.48, 1.54, 0.53, '#cfc6b4', 'stone')
+    box(5.14, y + 1.53, 0, 3.52, 0.21, 0.58)
+    box(6.66, y + 0.67, 1.72, 0.4, 1.54, 2.92, '#cfc6b4', 'stone')
+    box(6.66, y + 1.53, 1.73, 0.44, 0.21, 2.91)
+    box(-6.77, y + 0.79, 4.15, 0.19, 1.68, 3.91)
+    box(-6.77, y + 0.88, 6.09, 0.32, 1.84, 0.35)
+
+    // Retracted iron leaves and the separate striped boom behind the opening.
+    for (const [a, b, bars] of [[-3.45, -2.64, 5], [1.59, 3.44, 12]]) {
+      for (const h of [0.1, 1.39, 1.55])
+        box((a + b) / 2, y + h, 0, b - a, 0.046, 0.052, iron, 'metal')
+      for (let i = 0; i <= bars; i++) {
+        const w = i === 0 || i === bars ? 0.053 : 0.027
+        box(a + ((b - a) * i) / bars, y + 0.83, 0, w, 1.49, w, iron, 'metal')
+      }
+    }
+    box(-2.43, y + 0.47, -0.33, 0.3, 0.94, 0.34, '#e4ba61', 'metal')
+    box(-2.43, y + 0.06, -0.33, 0.34, 0.13, 0.37, iron, 'metal')
+    box(-2.43, y + 0.96, -0.33, 0.32, 0.08, 0.35, lime, 'metal')
+    box(-0.61, y + 0.9, -0.13, 3.76, 0.096, 0.07, lime, 'metal')
+    for (let i = 0; i < 8; i++)
+      box(-2.12 + i * 0.46, y + 0.9, -0.13, 0.21, 0.066, 0.075, '#b03e38', 'metal')
+
+    // A pleated, split fan at the end of a narrow stem. Bake both faces into
+    // the same shadow-casting batch as the garden gate leaves.
+    const fan = new T.BufferGeometry()
+    const pos = [-0.014, 0, 0, 0.014, 0, 0, -0.018, 0.52, 0.31, 0.018, 0.52, 0.31]
+    const shade = [0.18, 0.18, 0.32, 0.32]
+    const indices = [0, 1, 2, 1, 3, 2]
+    for (let i = -8; i <= 8; i++) {
+      const n = shade.length
+      for (const a of [-1, 0, 1]) {
+        const r = a === 0 ? 0.56 + 0.045 * sin(i * 7) : 0.34
+        const theta = (i + a * 0.5) * 0.137
+        pos.push(sin(theta) * r, 0.52 + cos(theta) * r, 0.31 + r * 0.36 + (a ? 0 : 0.08))
+        shade.push(a ? 0.47 : 1)
+      }
+      const base = i < 0 ? 2 : 3
+      indices.push(base, n + 1, n, base, n + 2, n + 1)
+    }
+    fan.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    const uv = shade.flatMap((_, i) => [pos[3 * i], pos[3 * i + 1]])
+    fan.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    fan.setAttribute('occlusion', new T.Float32BufferAttribute(shade, 1))
+    fan.setIndex(indices)
+    fan.computeVertexNormals()
+    fan.setIndex(indices.concat([...indices].reverse()))
+
+    function borderGrass(x: number, z: number, height: number) {
+      for (let i = 0; i < 13; i++) {
+        const yaw = 2.4 * i + (x + z) * 9
+        frame(x + sin(yaw) * 0.14, z, yaw, () =>
+          piece(blade, 0, y + 0.13, 0, 0.23, height * (1 + sin(yaw) * 0.3), 0.42,
+            i % 2 ? '#a6b465' : '#75883e', 'turf'),
+        )
+      }
+    }
+    const hook = new T.TorusGeometry(0.11, 0.018, 4, 8, PI)
+    for (const side of [-1, 1]) {
+      const rear = side < 0 ? 2.2 : 0.27
+      const curb: Point[] = [[3.43 * side, rear]]
+      for (let j = 0; j <= 8; j++) {
+        const a = j * PI / 16
+        curb.push([side * (4.18 - 0.75 * cos(a)), 5.5 + 0.75 * sin(a)])
+      }
+      curb.push([6.58 * side, 6.25], [6.73 * side, 6.19], [6.8 * side, 6.05], [6.8 * side, rear])
+      surface(flagstones(curb), y + 0.15, '#57533d', 'turf')
+      surface(ribbon(curb, 0.18, -0.05, 0.21), y, cream, 'paving')
+      for (const x of [4.83, 6.03])
+        box(x * side, y + 0.11, 6.34, 0.085, 0.08, 0.025, night ? fixture : iron, 'light')
+      for (let z = 4.88; z > rear; z -= 1.4)
+        box(3.34 * side, y + 0.11, z, 0.025, 0.08, 0.085, night ? fixture : iron, 'light')
+
+      // Silver fan palms massed toward the street, a low fringe by the drive.
+      const palms = [
+        [5.73, 5.05, side < 0 ? 2.6 : 1.86],
+        [4.68, 5.35, 1.47],
+        [5.03, 3.87, 1.93],
+        [6.1, 3.32, 1.52],
+      ]
+      for (const [x, z, scale] of palms) {
+        shadow(side * x, z, 2.5, 2.6, y + 0.16)
+        for (let i = 0; i < 14; i++) {
+          const angle = 2.4 * i + x * side
+          const h = scale * (0.48 + i * 0.038 + 0.05 * sin(x + i))
+          const w = scale * (1.03 - i * 0.052)
+          frame(side * x, z, angle, () =>
+            piece(fan, 0, y + 0.14, 0, scale * 0.68, h, w, i % 2 ? '#c4b792' : '#a7b4a6'),
+          )
+        }
+      }
+      for (let z = rear + 0.16; z < 5.69; z += 0.16)
+        borderGrass(3.87 * side + cos(z * 19) * 0.08, z, 0.38)
+      for (let x = 4.26; x < 6.54; x += 0.18)
+        borderGrass(x * side, 5.82 + 0.08 * sin(x * 13), 0.17)
+      if (side > 0) {
+        for (const [x, z, r] of [[5.95, 1.05, 0.97], [5, 1.26, 0.78], [5.67, 2.2, 0.86]])
+          piece(topiary, x, y + 0.15, z, r * 0.93, r, r, '#52733e', 'turf')
+      }
+      const pole = side * 3.96
+      cyl(pole, y + 1.24, 5.61, 0.038, 2.2, iron, 8, 'metal')
+      cyl(pole, y + 0.27, 5.61, 0.092, 0.26, iron, 8, 'metal')
+      piece(hook, pole - side * 0.11, y + 2.33, 5.61, 1, 1, 1, iron, 'metal')
+      lantern(pole - side * 0.22, y + 2.11, 5.61)
+    }
   })
 
   for (const [name, b] of [...batches, ...middle, ...south]) {

@@ -4,7 +4,7 @@ import { position, type Point } from '../geo'
 import { parkingPoints } from '../parking'
 import { orientMarker } from '../LocationMarker'
 import { places } from '../places'
-import { groundHeight, markerHeight, roomHeight, world } from './registration'
+import { groundHeight, markerHeight, roomHeight, routeSurface, world } from './registration'
 import type { MapPose } from './navigation'
 import { line, perspective, type ScreenPoint, type Viewport } from './projection'
 import { routeBearing } from './routeGuide'
@@ -29,6 +29,8 @@ export function overlay(frame: HTMLElement) {
   const buttons = Array.from(frame.querySelectorAll<HTMLButtonElement>('.pin'))
   const route = frame.querySelector<SVGPathElement>('#ground-route')!
   const approach = frame.querySelector<SVGPathElement>('.route-approach')!
+  let lastTrack: Point[] | undefined
+  let surface: ReturnType<typeof routeSurface> = []
   let bearing: number | undefined
   let orient: (() => void) | undefined
   // A compass update only turns the arrow. Leave the GPU and camera alone.
@@ -66,10 +68,11 @@ export function overlay(frame: HTMLElement) {
     let entrance: ScreenPoint | undefined
     let direction: number | undefined
     if (track?.length) {
-      const path = track.map((pt) => {
-        const groundPoint = world(pt)
-        return screen(...groundPoint, groundHeight(...groundPoint))
-      })
+      if (lastTrack !== track) {
+        surface = routeSurface(track)
+        lastTrack = track
+      }
+      const path = surface.map(([x, z, h]) => screen(x, z, h))
       const live = state.origin === 'live' && point
       const start = live || path[0]
       entrance = path.at(-1)!

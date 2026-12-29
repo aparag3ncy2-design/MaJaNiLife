@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { distance, grid, landmarks, nodes, position, route } from '../src/geo.ts'
 import { spaRoofHeight } from '../src/flight/pavilion.ts'
+import { entranceLevel } from '../src/flight/arrival.ts'
 import {
   gardenLevel, groundHeight, lawnDrop, markerHeight, roundGarden, terraceHeight, world,
 } from '../src/flight/registration.ts'
@@ -24,15 +25,16 @@ test('GPS fixes and snapped routes keep subpixel precision and distances in metr
     assert.equal(Math.round(length), meters)
     assert.deepEqual(points.at(-1), world(nodes[stop]))
     for (const [x, z] of points)
-      assert.ok(groundHeight(x, z) >= 0 && groundHeight(x, z) <= gardenLevel)
+      assert.ok(groundHeight(x, z) >= entranceLevel && groundHeight(x, z) <= gardenLevel)
   }
 })
 
 test('landmark pins clear the model surface while GPS stays at ground level', () => {
   const tops = {
-    gate: 6.05,
+    gate: entranceLevel + 3.51,
     spa: spaRoofHeight,
-    parking: 1.49,
+    parking: groundHeight(...world(landmarks.parking)) + 1.49,
+    parkingThree: groundHeight(...world(landmarks.parkingThree)) + 2.9,
     lobby: 14.21,
     dining: 6.9,
     cafe: 9.31,
@@ -53,7 +55,7 @@ test('landmark pins clear the model surface while GPS stays at ground level', ()
     const [x, z] = world(position(id))
     assert.ok(Number.isFinite(x) && Number.isFinite(z))
     assert.ok(markerHeight(id) > groundHeight(x, z), id)
-    assert.ok(markerHeight(id) > (tops[id] ?? 0), id)
+    if (id in tops) assert.ok(markerHeight(id) > tops[id], id)
   }
   assert.ok(markerHeight('pool') > 0.095 && markerHeight('pool') < 1)
   assert.ok(markerHeight('lawn') < 1)
@@ -65,7 +67,8 @@ test('landmark pins clear the model surface while GPS stays at ground level', ()
 test('the cottage walk and pool deck are projected at their own elevations', () => {
   for (const key of ['cottageEntry', 'cottageBend', 'cottageTurn', 'cottageSouth', 'deck', 'car', 'path'])
     assert.equal(groundHeight(...world(nodes[key])), terraceHeight)
-  for (const key of ['lobby', 'gate', 'pool', 'lawn', 'wing', 'fountain'])
+  assert.equal(groundHeight(...world(landmarks.gate)), entranceLevel)
+  for (const key of ['lobby', 'pool', 'lawn', 'wing', 'fountain'])
     assert.equal(groundHeight(...world(position(key))), 0)
   assert.equal(groundHeight(...world(nodes.cottage)), terraceHeight)
   assert.equal(groundHeight(...world(nodes.terraceFoot)), 0)

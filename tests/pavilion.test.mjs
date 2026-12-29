@@ -4,8 +4,10 @@ import { Line3, Vector3 } from 'three'
 import { meterPerPixel, nodes, route } from '../src/geo.ts'
 import { outline } from '../src/flight/contours.ts'
 import {
-  columnInset, columnStations, doorStation, spaCanopy, spaGarden, spaOrigin, spaRoof, spaSeam,
+  columnInset, columnStations, doorStation, spaCanopy, spaCounter, spaGarden, spaOrigin,
+  spaPoolBeds, spaRoof, spaSeam,
 } from '../src/flight/pavilion.ts'
+import { poolLayout } from '../src/flight/poolLayout.ts'
 import { terrace, terraceFront } from '../src/flight/registration.ts'
 
 function point([u, v]) {
@@ -55,6 +57,37 @@ test('the white roof, canopy joint and tapered green follow the registered top v
 test('the road skirts the full spa canopy', () => {
   const lane = route('steps', 'roomApproach').path.map(point)
   for (const p of boundary(spaCanopy)) assert.ok(distanceToPath(lane, p) > 1.2)
+})
+
+test('the curved counter and planted pool edge follow the two marked returns', () => {
+  // Wider annotated overhead, using the same rotation and Block A anchor.
+  const angle = Math.PI / 10
+  for (const [path, marks] of [
+    [boundary(spaCounter), [[1373,870],[1363,1016],[1347,1079],[1312,1122],[1223,1151]]],
+    [spaPoolBeds[0].map(point), [[1498,984],[1555,1125],[1650,1200],[1745,1299],[1774,1364]]],
+    [spaPoolBeds[1].map(point), [[1801,1514],[1800,1604]]],
+  ]) {
+    for (const [x, y] of marks) {
+      const east = (x - 1763) / 7.07, south = (y - 941) / 7.07
+      const p = point([646 + east * Math.cos(angle) - south * Math.sin(angle),
+        1098 + east * Math.sin(angle) + south * Math.cos(angle)])
+      assert.ok(distanceToPath(path, p) < 0.5, [x, y].join(','))
+    }
+  }
+})
+
+test('the two approaches meet on the dry deck and pass between the marked edges', () => {
+  const walk = route('spa', 'pool').path
+  assert.ok(walk.includes(nodes.spaReturn) && !walk.includes(nodes.rooms))
+  assert.deepEqual(route('pool', 'spa').path, [...walk].reverse())
+  assert.ok(route('blockAEntry', 'pool').path.includes(nodes.spaWalk))
+  const lower = route('pool', 'blockBEntry').path
+  assert.ok(lower.includes(nodes.poolGate))
+  const path = [...walk, ...lower.slice(1, lower.indexOf(nodes.poolGate) + 1)].map(point)
+  for (const p of [...boundary(spaGarden), ...boundary(spaCounter)])
+    assert.ok(distanceToPath(path, p) > 1)
+  for (const p of spaPoolBeds.flat().map(point)) assert.ok(distanceToPath(path, p) > 1.8)
+  for (const { x, y } of poolLayout().ring) assert.ok(distanceToPath(path, point([x, y])) > 2)
 })
 
 test('the spa walk reaches the glazed doors between the columns and clear of the green', () => {

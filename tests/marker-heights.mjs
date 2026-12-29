@@ -46,7 +46,7 @@ try {
       ray.ray.origin.set(x, 100, z)
       const hits = ray.intersectObject(buildings)
       const hit = hits.find(({ object }) => !object.material.transparent)
-      const top = Math.max(groundHeight(x, z), hit?.point.y ?? 0)
+      const top = Math.max(groundHeight(x, z), hit?.point.y ?? -Infinity)
       // Solar panels may be the first hit. There must also be a roof below
       // each room pin, even for a rear bay or a cottage beside the lightwell.
       const roof = hits.some(({ object }) => object.name === 'Buildings • roof')

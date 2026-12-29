@@ -16,6 +16,12 @@ The portrait view opens at a 45° elevation to keep the cottages and guest wing 
 
 The [pool floor](src/flight/pool.ts) follows the outline of the stone coping. Both renderers refract the tiled floor beneath moving ripples. At night each underwater light has a matching patch of illumination. The new roof, lawn, paving, mist and pool textures are generated locally. The app reuses one tree photograph across the hillside and gardens.
 
+## Arrival and parking
+
+The [arrival profile](src/flight/arrival.ts) keeps the lobby plateau at the map origin height. From Ahmedabad–Udaipur Road, the drive crosses the level booth apron and climbs alongside three terraces. Their order is ChargeZone (Parking 3), Parking 2 and Parking 1 by the circular lobby. The guest parking numbers follow the plan. They run in reverse order to the uphill sequence.
+
+The [parking grid](src/parking.ts) sets the divider lines. The grade changes under the hedges and spreads along the driveway past their ends. Terrain, live position, parking pins and the displayed route share the same heights. See [parking checks](tests/parking.test.mjs) and [mesh checks](tests/terrain.test.mjs).
+
 ## Pool and cottage terrace
 
 The [building model](src/flight/buildings.ts) traces four separate cottage roof outlines around the pool. The curved white fronts include recessed balconies, blue window frames and stone courtyards with arched blue gates. A railing follows the top of the stone retaining wall. The [reference photographs](SOURCES.md#visual-references) show the cottages from above and from the pool deck.
@@ -24,7 +30,9 @@ The [courtyard plan](src/flight/cottages.ts) places shared partitions between po
 
 The pool-facing cottage walk is estimated at 5.05 metres above the pool deck. Two stairways between cottages rise to the rear walk, level with Amangiri Bagh. Beside cottages 1110 and 1111, the [terrain](src/flight/terrain.ts) follows the bend in the road and meets the rounded end of the terrace. Exact heights and road grades need on-site verification.
 
-The resort plan and satellite view show a continuous road between Aravali Lawn and the spa end of the cottages. The railing stops where the road meets the terrace beside 1101 and 1121. The [walking routes](src/geo.ts) follow the road grade from either side of the lawn or approach via the west bend. Neither reference confirms an exterior staircase to the lawn, Necklace Garden or the spa forecourt.
+The resort plan and satellite view show a continuous road between Aravali Lawn and the spa end of the cottages. The railing stops where the road meets the terrace beside 1101 and 1121. The [walking routes](src/geo.ts) follow the road grade from either side of the lawn or approach via the west bend. The [paired stairways](src/flight/lawnSteps.ts) descend from the raised spa-side lawn edge to the road. Their curved returns and shared landing follow the plan.
+
+The pool and spa keep their registered positions. Recessing the deck edge at the curved counter opens up the space between them. The path follows the inside of the planting to the canopy. The supplied overhead view obscures part of this path, so the connecting bends are estimates.
 
 ## Landscape textures
 
